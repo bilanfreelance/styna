@@ -2,7 +2,7 @@
 import { html, render, useState, useEffect } from './lib/html.js';
 import { MapView } from './ui/mapview.js';
 import { Media } from './ui/kit.js';
-import { monthYear } from './lib/format.js';
+import { monthYear, nWord } from './lib/format.js';
 import { demo } from './data/demo-backend.js';
 import { IS_DEMO } from './config.js';
 
@@ -29,7 +29,7 @@ function App() {
   const pts = st.list.map((o) => ({ id: o.id, lat: o.lat, lng: o.lng, color: '#FFC83D', label: `${o.kind}, ${o.district || o.city}`, selected: o.id === sel }));
   return html`<div class="pm">
     <h1 style="font-size:32px;font-weight:800;letter-spacing:-.04em">Обʼєкти <span style="color:var(--yellow)">«${st.company.name}»</span></h1>
-    <p class="meta mt8">${st.list.length} виконаних ремонтів${st.company.city ? ` · ${st.company.city}` : ''}. Показано лише район, без адрес.</p>
+    <p class="meta mt8">${nWord(st.list.length, ['виконаний ремонт', 'виконані ремонти', 'виконаних ремонтів'])}${st.company.city ? ` · ${st.company.city}` : ''}. Показано лише район, без адрес.</p>
     <div class="mt16"><${MapView} points=${pts} onSelect=${setSel} height=${420} /></div>
     <div class="pm-grid mt16">${st.list.map((o) => html`<button class="card" style=${`text-align:left;${o.id === sel ? 'outline:2px solid var(--yellow)' : ''}`} onClick=${() => setSel(o.id)}>
       <div class="grid2" style="gap:6px">${o.before ? html`<${Media} m=${o.before} alt="До ремонту" badge="до" style="height:110px" />` : html`<div class="thumb" style="height:110px"></div>`}${o.after ? html`<${Media} m=${o.after} alt="Після ремонту" badge="після" style="height:110px" />` : html`<div class="thumb" style="height:110px"></div>`}</div>
