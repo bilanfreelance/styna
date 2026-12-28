@@ -2,12 +2,14 @@
 import { html, useState, useMemo, useEffect } from '../lib/html.js';
 import { Icon } from '../lib/icons.js';
 import { api, useData, mutate } from '../data/api.js';
-import { enrich, addr } from '../data/derive.js';
+import { enrich, addr, decisions } from '../data/derive.js';
+import { kindIcon, MAP_STATE, mapState } from '../lib/pins.js';
+import { orderStops, buildRoute, googleRoute, km } from '../lib/route.js';
 import { OBJECT_STATUS } from '../data/domain.js';
 import { Chips, StatusChip, Bar, Sheet, Loading, ErrorBox } from '../ui/kit.js';
 import { MapView } from '../ui/mapview.js';
 import { navigate } from '../lib/router.js';
-import { nearbyStores } from '../lib/stores.js';
+import { nearbyStores, STORE_FILTERS } from '../lib/stores.js';
 import { telegramShare, mapsLink, telegramChat } from '../lib/share.js';
 import { dateLong, isoDay, addDays, time, dative, firstName, nWord } from '../lib/format.js';
 import { useSession } from '../data/session.js';
@@ -31,6 +33,9 @@ export function MapScreen({ query }) {
   const [showStores, setShowStores] = useState(localStorage.getItem('styna:map:stores') === '1');
   const [stores, setStores] = useState({ list: [], state: '' });
   const [shop, setShop] = useState(null);
+  const [storeCat, setStoreCat] = useState('all');
+  const [routeOpen, setRouteOpen] = useState(false);
+  const [route, setRoute] = useState(null);
   const toggleStores = () => { const v = !showStores; setShowStores(v); localStorage.setItem('styna:map:stores', v ? '1' : '0'); if (!v) setShop(null); };
   useEffect(() => {
     if (!showStores || !ov || stores.state) return;
@@ -44,39 +49,51 @@ export function MapScreen({ query }) {
   if (!ov) return html`<${Loading} />`;
 
   const cur = objs.find((o) => o.id === sel) || null;
+  const alertIds = new Set(decisions(ov, objs).map((d) => d.object.id));
+  const stateColor = (o) => MAP_STATE[mapState(o, alertIds)].color;
+  const routeNo = (id) => { const i = route?.stops?.findIndex((s) => s.id === id); return i >= 0 ? String(i + 1) : ''; };
   const noPin = objs.filter((o) => !o.lat || !o.lng).filter((o) => !['handed_over'].includes(o.status));
   const points = shown.map((o) => {
     const st = OBJECT_STATUS[o.status];
     const warn = o.warranty.some((w) => w.status === 'new');
-    return { id: o.id, lat: o.lat, lng: o.lng, color: warn ? '#FF7A59' : st.color, hollow: o.status === 'lead' || o.status === 'estimate', label: addr(o), aria: `${addr(o)}, ${st.label}`, selected: o.id === sel, mark: o.id === sel && o.status === 'in_progress' ? '' : '' };
-  }).concat(showStores ? stores.list.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, shop: true, aria: `${s.name}, ${s.kind}`, selected: false })) : []);
+    return { id: o.id, lat: o.lat, lng: o.lng, color: stateColor(o), icon: kindIcon(o.kind), label: addr(o), aria: `${addr(o)}, ${o.kind}, ${alertIds.has(o.id) ? 'потребує рішення' : st.label}${warn ? ', гарантійна заявка' : ''}`, selected: o.id === sel, mark: routeNo(o.id) };
+  }).concat(showStores ? stores.list.filter((s) => storeCat === 'all' || s.cat === storeCat).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, shop: true, aria: `${s.name}, ${s.kind}`, selected: false })) : []);
 
   return html`<div class="screen">
     <div class="top">
       <h1 style="font-size:26px;font-weight:800;letter-spacing:-.04em">Мапа <span style="color:var(--muted)">обʼєктів</span></h1>
-      <button class="icon-btn" aria-label="Знайти адресу" onClick=${() => setSearch(true)}><${Icon} name="search" size=${18} stroke=${2} /></button>
+      <div class="center-row" style="gap:8px">
+        <button class="btn btn-ghost sm" onClick=${() => setRouteOpen(true)}><${Icon} name="nav" size=${16} /> Маршрут на день</button>
+        <button class="icon-btn" aria-label="Знайти адресу" onClick=${() => setSearch(true)}><${Icon} name="search" size=${18} stroke=${2} /></button>
+      </div>
     </div>
     <div class="center-row mt12" style="gap:8px;align-items:center"><div class="grow" style="min-width:0"><${Chips} items=${FILTERS.map((f) => ({ ...f, n: objs.filter(f.test).length }))} value=${filter} onChange=${(v) => { setFilter(v); setSel(null); }} /></div>
       <button class=${`chip${showStores ? ' on' : ''}`} style="flex-shrink:0" aria-pressed=${showStores} onClick=${toggleStores}>${showStores ? (stores.state === 'loading' ? 'Магазини…' : `Магазини ${stores.list.length}`) : 'Магазини'}</button></div>
     ${showStores && stores.state === 'error' && html`<p class="help mt8" style="color:var(--alert-text)">${stores.msg}</p>`}
+    ${showStores && stores.state === 'ok' && html`<div class="mt8"><${Chips} items=${STORE_FILTERS.map((f) => ({ ...f, n: stores.list.filter((s) => f.id === 'all' || s.cat === f.id).length }))} value=${storeCat} onChange=${(v) => { setStoreCat(v); setShop(null); }} /></div>`}
     <div class="map-layout mt12">
     <aside class="map-aside desk-only">
       ${cur && html`<div class="card map-aside-card">${worker ? html`<${WorkerCard} o=${cur} />` : html`<${OwnerCard} o=${cur} members=${ov.members} dispatches=${ov.dispatches} key=${cur.id} />`}</div>`}
       <div class="meta mt16">${nWord(shown.length, ['обʼєкт', 'обʼєкти', 'обʼєктів'])} на мапі</div>
       <div class="stack mt8" style="gap:6px">${shown.map((o) => html`<button class=${`list-row${o.id === sel ? ' sel' : ''}`} key=${o.id} onClick=${() => { setSel(o.id); setFocus({ lat: o.lat, lng: o.lng, bottom: 0, key: Date.now() }); }}>
-        <span class="dot" style=${`background:${o.warranty.some((w) => w.status === 'new') ? '#FF7A59' : OBJECT_STATUS[o.status].color}`}></span>
+        <span class="dot" style=${`background:${stateColor(o)}`}></span>
         <span class="grow stack" style="gap:2px;min-width:0"><span class="row-title ellipsis">${addr(o)}</span><span class="meta ellipsis">${[OBJECT_STATUS[o.status].label, o.client?.full_name].filter(Boolean).join(' · ')}</span></span>
         ${o.status === 'in_progress' && html`<span class="strong" style="font-size:13px">${o.progress}%</span>`}
       </button>`)}</div>
     </aside>
     <div class="map-main" style="position:relative">
-      <${MapView} points=${points} onSelect=${pick} height="max(460px, calc(100dvh - 230px))" fitKey=${filter} focus=${focus} />
+      <${MapView} points=${points} onSelect=${pick} height="max(460px, calc(100dvh - 230px))" fitKey=${filter} focus=${focus} route=${route} />
+      <div class="map-legend">${Object.entries(MAP_STATE).map(([k, v]) => html`<span key=${k}><i style=${`background:${v.color}`}></i>${v.label}</span>`)}</div>
+      ${route && html`<div class="map-routebar"><span class="grow ellipsis">${route.title}: ${nWord(route.stops.length, ['обʼєкт', 'обʼєкти', 'обʼєктів'])} · ${route.total}</span><button class="btn btn-ghost xs" onClick=${() => setRouteOpen(true)}>Список</button><button class="btn btn-ghost xs" onClick=${() => setRoute(null)}>Сховати</button></div>`}
       ${shown.length === 0 && html`<div class="map-empty">${objs.length === 0 ? (worker ? 'Вас ще не додали до жодного обʼєкта.' : html`Обʼєктів ще немає. <a href="#/objects/new">Додати перший</a>`) : 'У цьому фільтрі обʼєктів з міткою немає.'}</div>`}
       ${!worker && noPin.length > 0 && html`<a class="map-nopin" href=${`#/o/${noPin[0].id}/edit`}>${noPin.length === 1 ? '1 обʼєкт' : `${noPin.length} обʼєкти`} без мітки: поставити</a>`}
       ${shop && html`<div class="map-sheet shop-sheet"><${ShopCard} s=${shop} onClose=${() => setShop(null)} /></div>`}
       ${cur && !shop && html`<div class="map-sheet mob-only">${worker ? html`<${WorkerCard} o=${cur} />` : html`<${OwnerCard} o=${cur} members=${ov.members} dispatches=${ov.dispatches} key=${cur.id} />`}</div>`}
     </div>
     </div>
+    <${Sheet} open=${routeOpen} onClose=${() => setRouteOpen(false)} title="Маршрут на день">
+      <${RouteSheet} objs=${objs} members=${ov.members} worker=${worker} me=${s.member} current=${route} onShow=${(r) => { setRoute(r); setRouteOpen(false); setFilter('all'); }} />
+    <//>
     <${Sheet} open=${search} onClose=${() => setSearch(false)} title="Знайти обʼєкт">
       <${SearchList} objs=${objs} onPick=${(id) => { const o = objs.find((x) => x.id === id); setFilter('all'); setSel(id); setSearch(false); if (o?.lat) setFocus({ lat: o.lat, lng: o.lng, bottom: window.innerWidth >= 1100 ? 0 : 260, key: Date.now() }); else if (!worker) navigate(`/o/${id}/edit`); }} />
     <//>
@@ -140,4 +157,60 @@ function ShopCard({ s, onClose }) {
     ${s.hours && html`<div class="meta mt8" style="color:var(--text2)">Години роботи: ${s.hours}</div>`}
     <div class="row-btns mt12"><a class="btn btn-yellow sm grow" href=${mapsLink(s.lat, s.lng, s.name)} target="_blank" rel="noopener"><${Icon} name="nav" size=${16} /> Маршрут</a>${s.phone && html`<a class="btn btn-ghost sm" href=${`tel:${s.phone.replace(/[^+\d]/g, '')}`}>Подзвонити</a>`}</div>
     <p class="help mt8">Дані OpenStreetMap: години й телефон можуть бути застарілими.</p>`;
+}
+
+// Маршрут на день: обʼєкти бригади в порядку обʼїзду, час у дорозі, надіслати в Telegram
+function RouteSheet({ objs, members, worker, me, current, onShow }) {
+  const inWork = objs.filter((o) => o.status === 'in_progress' && o.lat && o.lng);
+  const crew = worker ? [] : members.filter((m) => m.role === 'worker' && inWork.some((o) => o.worker_ids?.includes(m.id)));
+  const [who, setWho] = useState(worker ? me.id : 'all');
+  const [fromMe, setFromMe] = useState(false);
+  const [res, setRes] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const pickObjs = who === 'all' ? inWork : inWork.filter((o) => o.worker_ids?.includes(who));
+  const whoName = who === 'all' ? 'Усі обʼєкти в роботі' : (members.find((m) => m.id === who)?.full_name || '');
+
+  const calc = async () => {
+    setBusy(true);
+    let start = null;
+    if (fromMe && navigator.geolocation) {
+      start = await new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => ok({ id: 'me', lat: p.coords.latitude, lng: p.coords.longitude, me: true }), () => ok(null), { timeout: 8000 }));
+    }
+    const stops = orderStops(pickObjs.map((o) => ({ id: o.id, lat: o.lat, lng: o.lng, o })), start);
+    const pts = start ? [start, ...stops] : stops;
+    const r = pts.length > 1 ? await buildRoute(pts) : { exact: true, coords: pts.map((p) => [p.lng, p.lat]), legs: [] };
+    const min = r.legs.reduce((a, l) => a + l.min, 0), dist = r.legs.reduce((a, l) => a + l.km, 0);
+    const total = pts.length > 1 ? `${min >= 60 ? `${Math.floor(min / 60)} год ${min % 60} хв` : `${min} хв`} у дорозі, ${dist.toFixed(1).replace('.', ',')} км` : 'один обʼєкт';
+    setRes({ stops, start, legs: start ? r.legs : [null, ...r.legs], allLegs: r.legs, exact: r.exact, coords: r.coords, total, title: who === 'all' ? 'Маршрут' : firstName(whoName), key: Date.now(), gmaps: googleRoute(stops) });
+    setBusy(false);
+  };
+  useEffect(() => { setRes(null); }, [who, fromMe]);
+
+  const send = () => {
+    const lines = [`Маршрут на ${dateLong(new Date())}:`, ...res.stops.map((s, i) => `${i + 1}. ${addr(s.o)}${s.o.entrance ? ` (${s.o.entrance})` : ''}${s.o.stage ? `: ${s.o.stage.name.toLowerCase()}` : ''}`), `У дорозі: ${res.total}`, `Навігація: ${res.gmaps}`];
+    telegramShare(lines.join('\n'));
+  };
+
+  return html`<div class="stack g12">
+    ${!worker && html`<div><span class="meta">Чий маршрут</span><div class="chips wrap mt8" style="margin:0;padding:0">
+      <button class=${`chip sm${who === 'all' ? ' on' : ''}`} onClick=${() => setWho('all')}>Усі в роботі ${inWork.length}</button>
+      ${crew.map((m) => html`<button class=${`chip sm${who === m.id ? ' on' : ''}`} onClick=${() => setWho(m.id)}>${firstName(m.full_name)} ${inWork.filter((o) => o.worker_ids?.includes(m.id)).length}</button>`)}
+    </div></div>`}
+    <label class="center-row" style="gap:10px;font-size:14px"><input type="checkbox" checked=${fromMe} onChange=${(e) => setFromMe(e.target.checked)} /> Почати з мого місця</label>
+    ${pickObjs.length === 0 ? html`<div class="empty">Немає обʼєктів у роботі з міткою на мапі.</div>`
+      : !res ? html`<button class="btn btn-yellow block" onClick=${calc} disabled=${busy}>${busy ? 'Рахую маршрут…' : `Скласти маршрут: ${nWord(pickObjs.length, ['обʼєкт', 'обʼєкти', 'обʼєктів'])}`}</button>`
+      : html`
+        <div class="card"><div class="row-title">${res.total}</div><p class="meta mt4">${res.exact ? 'Час за дорогами, без заторів.' : 'Сервер маршрутів не відповів, тому відстань пораховано по прямій з запасом на дороги.'}</p></div>
+        <div class="stack" style="gap:6px">
+          ${res.start && html`<div class="list-row" style="min-height:52px"><span class="stage-mark" style="width:24px;height:24px;font-size:11px;background:#2F3237;color:#fff">•</span><span class="grow row-title">Ваше місце</span></div>`}
+          ${res.stops.map((s, i) => html`<div class="list-row" key=${s.id}>
+            <span class="stage-mark" style="width:24px;height:24px;font-size:12px;background:var(--yellow);color:#000">${i + 1}</span>
+            <span class="grow stack" style="gap:2px;min-width:0"><span class="row-title ellipsis">${addr(s.o)}</span><span class="meta ellipsis">${[s.o.stage?.name, s.o.entrance].filter(Boolean).join(' · ')}</span></span>
+            ${res.legs[i] && html`<span class="meta" style="white-space:nowrap">${res.legs[i].min} хв</span>`}
+          </div>`)}
+        </div>
+        <div class="row-btns"><button class="btn btn-yellow grow" onClick=${() => onShow(res)}>Показати на мапі</button><a class="btn btn-ghost" href=${res.gmaps} target="_blank" rel="noopener">Google Maps</a></div>
+        <button class="btn btn-ghost block" onClick=${send}><${Icon} name="send" size=${16} /> Надіслати маршрут у Telegram</button>`}
+    <p class="help">Порядок обʼїзду рахується від найближчого обʼєкта до наступного. Маршрути будує безкоштовний сервіс OSRM на даних OpenStreetMap.</p>
+  </div>`;
 }

@@ -20,12 +20,13 @@ function paintPin(el, p) {
   }
   const core = document.createElement('span'); core.className = 'core';
   if (p.shop) { core.classList.add('shop'); core.innerHTML = SHOP_ICON; el.appendChild(core); return; }
+  if (p.icon) { core.classList.add('obj'); Object.assign(core.style, { background: p.color, width: (p.selected ? 40 : 32) + 'px', height: (p.selected ? 40 : 32) + 'px' }); core.innerHTML = p.icon + (p.mark ? `<b class="num">${p.mark}</b>` : ''); el.appendChild(core); return; }
   Object.assign(core.style, { width: size + 'px', height: size + 'px', background: p.hollow ? '#121314' : p.color, border: p.hollow ? `3px solid ${p.color}` : '0', boxShadow: p.ring ? `0 0 0 3px #121314, 0 0 0 5px ${p.ring}` : '0 0 0 3px #121314' });
   core.textContent = p.mark || '';
   el.appendChild(core);
 }
 
-export function MapView({ points = [], onSelect, onPick, height = 520, picking = false, fitKey = '', center, focus }) {
+export function MapView({ points = [], onSelect, onPick, height = 520, picking = false, fitKey = '', center, focus, route }) {
   const box = useRef(null);
   const map = useRef(null);
   const markers = useRef(new Map());
@@ -77,6 +78,23 @@ export function MapView({ points = [], onSelect, onPick, height = 520, picking =
     if (b) points.length > 1 ? m.fitBounds(b, { padding: { top: 60, bottom: window.innerWidth >= 1100 ? 60 : 260, left: 40, right: 40 }, maxZoom: 15 }) : m.flyTo({ center: [points[0].lng, points[0].lat], zoom: 15 });
   }, [fitKey]);
 
+  // Лінія маршруту на день
+  useEffect(() => {
+    const m = map.current; if (!m || mode !== 'map') return;
+    const data = { type: 'Feature', geometry: { type: 'LineString', coordinates: route?.coords || [] } };
+    const src = m.getSource('route');
+    if (src) src.setData(data);
+    else if (route?.coords?.length) {
+      m.addSource('route', { type: 'geojson', data });
+      m.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-color': '#000', 'line-width': 8, 'line-opacity': 0.6 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+      m.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#FFC83D', 'line-width': 4 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+    }
+    if (route?.coords?.length > 1) {
+      const xs = route.coords.map((c) => c[0]), ys = route.coords.map((c) => c[1]);
+      m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 60, bottom: window.innerWidth >= 1100 ? 60 : 260, left: 40, right: 40 }, maxZoom: 15 });
+    }
+  }, [mode, route?.key]);
+
   // Перелетіти до точки (пошук на мапі, знайдена адреса)
   useEffect(() => {
     const m = map.current; if (!m || mode !== 'map' || !focus?.lat) return;
@@ -93,13 +111,13 @@ export function MapView({ points = [], onSelect, onPick, height = 520, picking =
 
   return html`<div class="map-wrap" style=${`height:${typeof height === 'number' ? height + 'px' : height}`}>
     <div ref=${box} class="map-canvas" style=${mode === 'schema' ? 'display:none' : ''}></div>
-    ${mode === 'schema' && html`<${Schema} points=${points} onSelect=${onSelect} onPick=${onPick} center=${center} />`}
+    ${mode === 'schema' && html`<${Schema} points=${points} onSelect=${onSelect} onPick=${onPick} center=${center} route=${route} />`}
     <span class="map-attr">${mode === 'map' ? html`<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>` : mode === 'schema' ? (webglOK() ? 'схема: мапа не завантажилась' : 'схема: браузер не показує мапу') : 'завантажую мапу…'}</span>
   </div>`;
 }
 
 // Запасна схема: мітки розставлені пропорційно координатам
-function Schema({ points, onSelect, onPick, center }) {
+function Schema({ points, onSelect, onPick, center, route }) {
   const pts = points.filter((p) => p.lat && p.lng);
   const b = boundsOf(pts.length ? pts : [{ lat: (center || DEFAULT_CENTER)[1], lng: (center || DEFAULT_CENTER)[0] }]);
   const padLng = Math.max(0.01, (b[1][0] - b[0][0]) * 0.18), padLat = Math.max(0.008, (b[1][1] - b[0][1]) * 0.25);
@@ -118,9 +136,10 @@ function Schema({ points, onSelect, onPick, center }) {
       <g fill="none" stroke="#202225" stroke-width="3" stroke-linecap="round"><path d="M-10 92 L360 70"/><path d="M-10 250 L250 236"/><path d="M100 -10 L130 460"/><path d="M226 -10 L240 460"/><path d="M-10 286 L360 300"/><path d="M40 -10 L60 460"/></g>
       <g fill="none" stroke="#2C2E32" stroke-width="7" stroke-linecap="round"><path d="M-10 175 L360 128"/><path d="M168 -10 L176 460"/><path d="M-10 336 C100 316 220 340 360 304"/></g>
     </svg>
+    ${route?.coords?.length > 1 && html`<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><polyline points=${route.coords.map((c) => { const q = pos({ lat: c[1], lng: c[0] }); return `${q.x},${q.y}`; }).join(' ')} fill="none" stroke="#FFC83D" stroke-width="4" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" /></svg>`}
     ${pts.map((p) => { const q = pos(p); const size = p.selected ? 30 : 22; return html`<button class="map-pin" key=${p.id} aria-label=${p.aria || p.label} onClick=${(e) => { e.stopPropagation(); onSelect?.(p.id); }} style=${`position:absolute;left:${q.x}%;top:${q.y}%;margin:-22px 0 0 -22px;z-index:${p.selected ? 5 : 1}`}>
       ${p.selected && html`<span class="ping" style=${`background:${p.color}`}></span><span class="label">${p.label}</span>`}
-      ${p.shop ? html`<span class="core shop" dangerouslySetInnerHTML=${{ __html: SHOP_ICON }}></span>` : html`<span class="core" style=${`width:${size}px;height:${size}px;background:${p.hollow ? '#121314' : p.color};border:${p.hollow ? `3px solid ${p.color}` : 0};box-shadow:${p.ring ? `0 0 0 3px #121314,0 0 0 5px ${p.ring}` : '0 0 0 3px #121314'}`}>${p.mark || ''}</span>`}
+      ${p.shop ? html`<span class="core shop" dangerouslySetInnerHTML=${{ __html: SHOP_ICON }}></span>` : p.icon ? html`<span class="core obj" style=${`background:${p.color};width:${p.selected ? 40 : 32}px;height:${p.selected ? 40 : 32}px`} dangerouslySetInnerHTML=${{ __html: p.icon + (p.mark ? `<b class="num">${p.mark}</b>` : '') }}></span>` : html`<span class="core" style=${`width:${size}px;height:${size}px;background:${p.hollow ? '#121314' : p.color};border:${p.hollow ? `3px solid ${p.color}` : 0};box-shadow:${p.ring ? `0 0 0 3px #121314,0 0 0 5px ${p.ring}` : '0 0 0 3px #121314'}`}>${p.mark || ''}</span>`}
     </button>`; })}
   </div>`;
 }
