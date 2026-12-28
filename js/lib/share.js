@@ -1,6 +1,6 @@
 // Надсилання без бота: відкриває Telegram з готовим текстом, або системне «Поділитися».
 export function appUrl(hashPath) {
-  const base = location.href.split('#')[0];
+  const base = location.origin + location.pathname;
   return `${base}#${hashPath}`;
 }
 export function telegramShare(text, url = '') {

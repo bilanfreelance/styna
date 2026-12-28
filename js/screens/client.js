@@ -4,7 +4,7 @@ import { Icon } from '../lib/icons.js';
 import { api, useData, mutate, toast } from '../data/api.js';
 import { objectProgress, currentStage, budget, paidSum, nextPayment, doneCount, estimateTotal } from '../data/domain.js';
 import { Lines, Ring, Media, Viewer, Bar, Loading, Sheet, Field } from '../ui/kit.js';
-import { dateLong, uah, money, time, nWord, vocative, firstName, dative, range, when } from '../lib/format.js';
+import { dateLong, uah, money, time, nWord, vocative, firstName, dative, range, when, isoDay } from '../lib/format.js';
 import { telegramChat } from '../lib/share.js';
 
 export function ClientPage({ token }) {
@@ -109,7 +109,7 @@ export function ClientPage({ token }) {
       </div>
     </div>`}
 
-    ${openDefects.length > 0 && html`<div class="card mt8"><h2 class="h-card">Доробки</h2><div class="divider-list mt8">${openDefects.map((d) => html`<div style="padding:10px 0"><span class="txt">${d.title}</span><br /><span class="meta">${d.due_on ? `виправимо до ${dateLong(d.due_on)}` : 'у роботі'}${d.source === 'client' ? ' · ваше зауваження' : ''}</span></div>`)}</div></div>`}
+    ${openDefects.length > 0 && html`<div class="card mt8"><h2 class="h-card">Доробки</h2><div class="divider-list mt8">${openDefects.map((d) => html`<div style="padding:10px 0"><span class="txt">${d.title}</span><br /><span class="meta">${d.due_on ? (d.due_on < isoDay() ? `строк був ${dateLong(d.due_on)}, ще в роботі` : `виправимо до ${dateLong(d.due_on)}`) : 'у роботі'}${d.source === 'client' ? ' · ваше зауваження' : ''}</span></div>`)}</div></div>`}
 
     ${done && html`<${ReviewCard} b=${b} token=${token} />`}
 
@@ -153,7 +153,7 @@ function DefectSheet({ s, token, onClose }) {
   const go = async () => { if (!t.trim()) return; await mutate(() => api.clientReportDefect(token, t.trim(), s?.id || null), 'Зауваження передано прорабу'); onClose(); };
   return html`<${Sheet} open=${true} onClose=${onClose} title="Що потрібно виправити?" light=${true}>
     <div class="stack g12">
-      <${Field} label=${s ? `Етап «${s.name}»` : 'Опис'}><textarea class="textarea" value=${t} onInput=${(e) => setT(e.target.value)} placeholder="Наприклад: шов між плитками біля ванни ширший за інші"></textarea><//>
+      <${Field} label=${s ? `Етап «${s.name}»` : 'Опис'}><textarea class="textarea" value=${t} onInput=${(e) => setT(e.target.value)} placeholder="Наприклад: біля вікна на стіні видно нерівність"></textarea><//>
       <p class="help">Прораб побачить зауваження, призначить майстра й строк. Етап можна буде прийняти після виправлення.</p>
       <button class="btn btn-black block" onClick=${go} disabled=${!t.trim()}>Надіслати зауваження</button>
     </div>

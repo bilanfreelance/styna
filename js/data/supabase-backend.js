@@ -83,7 +83,7 @@ export const supa = {
     return ctx;
   },
   async signInGoogle() {
-    const redirectTo = location.href.split('#')[0];
+    const redirectTo = location.origin + location.pathname;
     ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } }));
   },
   async signOut() { await sb.auth.signOut(); ctx = null; },

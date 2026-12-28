@@ -18,7 +18,7 @@ export function Settings() {
   if (!ov) return html`<${Loading} />`;
   const c = co || ov.company;
   const owner = s.member.role === 'owner';
-  const base = location.href.split('#')[0].replace(/index\.html$/, '');
+  const base = (location.origin + location.pathname).replace(/index\.html$/, '');
   const leadUrl = ov.company.lead_token ? `${base}#/lead/${ov.company.lead_token}` : '';
   const leadEmbed = leadUrl ? `<iframe src="${leadUrl}" style="width:100%;height:760px;border:0;border-radius:24px" loading="lazy" title="Заявка на замір"></iframe>` : '';
   const embed = `<iframe src="${base}public-map.html?c=${ov.company.id}${ov.company.lead_token ? `&l=${ov.company.lead_token}` : ''}" style="width:100%;height:560px;border:0;border-radius:24px" loading="lazy" title="Наші обʼєкти"></iframe>`;
