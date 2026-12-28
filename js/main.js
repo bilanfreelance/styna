@@ -57,19 +57,20 @@ function App() {
   if (!session) return html`<div class="app"><${Login} /><${ToastHost} /></div>`;
   if (!session.member) return html`<div class="app"><${Onboarding} /><${ToastHost} /></div>`;
 
-  let screen = null, nav = true;
+  let screen = null, nav = true, wide = false;
   for (const [p, C] of PRIVATE) {
     const params = match(p, route.path);
     if (!params) continue;
     if (session.member.role === 'worker' && MANAGER_ONLY.includes(p)) { navigate('/', { replace: true }); return null; }
     const Comp = C || (session.member.role === 'worker' ? WorkerHome : Home);
+    wide = ['/', '/map', '/objects', '/o/:id', '/team', '/warranty'].includes(p);
     nav = !['/objects/new', '/o/:id/edit', '/o/:id/entry', '/o/:id/change', '/o/:id/report'].includes(p);
     screen = html`<${Comp} ...${params} query=${route.query} key=${route.path} />`;
     break;
   }
   if (!screen) { navigate('/', { replace: true }); return null; }
 
-  return html`<div class="app">
+  return html`<div class=${`app${wide ? ' wide' : ''}${nav ? ' with-nav' : ''}`}>
     ${IS_DEMO && html`<${DemoBar} session=${session} />`}
     ${screen}
     ${nav && html`<${Nav} path=${route.path} role=${session.member.role} />`}

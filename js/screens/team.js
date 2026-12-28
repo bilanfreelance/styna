@@ -23,7 +23,7 @@ export function Team() {
     ${mgr && html`<p class="txt txt2 mt8">Людина входить через Google з поштою, яку ви тут вкажете. Майстри бачать лише свої обʼєкти й без грошей.</p>`}
     ${groups.map((g) => { const list = ov.members.filter((m) => m.role === g); if (!list.length) return null; return html`
       <div class="meta mt24">${{ owner: 'Власник', foreman: 'Прораби', worker: 'Майстри' }[g]}</div>
-      <div class="stack mt8">${list.map((m) => { const n = ov.objects.filter((o) => o.worker_ids?.includes(m.id) || o.foreman_id === m.id).filter((o) => o.status === 'in_progress').length; return html`
+      <div class="stack mt8 desk-grid">${list.map((m) => { const n = ov.objects.filter((o) => o.worker_ids?.includes(m.id) || o.foreman_id === m.id).filter((o) => o.status === 'in_progress').length; return html`
         <button class="list-row" key=${m.id} onClick=${() => canEdit(m) && setOpen(m)}>
           <${Avatar} name=${m.full_name} grey=${g === 'worker'} />
           <span class="grow stack" style="gap:2px"><span class="row-title">${m.full_name}</span><span class="meta">${[m.trade, mgr && n ? `${n} в роботі` : null, mgr && m.user_id === null && m.email && s.member.id !== m.id ? 'чекає першого входу' : null].filter(Boolean).join(' · ')}</span></span>

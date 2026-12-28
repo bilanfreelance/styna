@@ -2,11 +2,12 @@
 import { html } from '../lib/html.js';
 import { Icon } from '../lib/icons.js';
 import { api, useData } from '../data/api.js';
-import { objectProgress, budget, paidSum, doneCount, currentStage } from '../data/domain.js';
+import { objectProgress, budget, paidSum, doneCount, currentStage, nextPayment } from '../data/domain.js';
 import { addr } from '../data/derive.js';
 import { Lines, Loading, ErrorBox, Chips } from '../ui/kit.js';
 import { navigate, back } from '../lib/router.js';
-import { dateLong, money } from '../lib/format.js';
+import { dateLong, money, uah } from '../lib/format.js';
+import { mapsLink, appUrl } from '../lib/share.js';
 import { useSession } from '../data/session.js';
 import { FeedTab } from './tabs/feed.js';
 import { StagesTab } from './tabs/stages.js';
@@ -48,7 +49,8 @@ export function ObjectScreen({ id, query = {} }) {
       ${manager ? html`<a class="icon-btn yellow" href=${`#/o/${id}/report`} aria-label="Звіт дня"><${Icon} name="doc" size=${18} /></a>` : html`<a class="icon-btn yellow" href=${`#/o/${id}/entry`} aria-label="Додати фото"><${Icon} name="camera" size=${18} /></a>`}
     </div>
 
-    <div class="hero mt12" style="height:220px">
+    <div class="obj-layout mt12"><div class="obj-side">
+    <div class="hero" style="height:220px">
       <${Lines} w=${350} h=${220} variant="wave" opacity=${0.2} />
       <div style="position:absolute;left:20px;top:18px;right:20px;display:flex;gap:6px;overflow:hidden">
         <span class="hero-chip">${o.kind}${o.area_m2 ? ` ${String(o.area_m2).replace('.', ',')} м²` : ''}</span>
@@ -65,8 +67,33 @@ export function ObjectScreen({ id, query = {} }) {
       </div>
     </div>
 
-    <div class="mt12"><${Chips} items=${tabs} value=${tab} onChange=${setTab} /></div>
+    <${ObjSummary} b=${b} manager=${manager} cur=${cur} />
+    </div><div class="obj-main">
+    <div class="obj-tabs"><${Chips} items=${tabs} value=${tab} onChange=${setTab} /></div>
     <div class="mt16"><${Tab} b=${b} manager=${manager} me=${s.member} query=${query} /></div>
+    </div></div>
+  </div>`;
+}
+
+// Бічна панель обʼєкта на компʼютері: головне про обʼєкт і швидкі дії
+function ObjSummary({ b, manager, cur }) {
+  const o = b.object;
+  const next = manager ? nextPayment(b.payments) : null;
+  const rows = [
+    b.client && ['Клієнт', `${b.client.full_name}${b.client.phone ? ` · ${b.client.phone}` : ''}`],
+    ['Адреса', [o.title, o.apartment, o.entrance].filter(Boolean).join(', ')],
+    cur && ['Зараз', `${cur.name}${cur.progress ? ` · ${cur.progress}%` : ''}`],
+    next && ['Наступна оплата', `${uah(next.amount)}${next.due_on ? ` до ${dateLong(next.due_on)}` : ''}`],
+    (b.workers || []).length > 0 && ['Бригада', b.workers.map((w) => w.full_name.split(' ')[0]).join(', ')],
+  ].filter(Boolean);
+  return html`<div class="card desk-only mt12">
+    <div class="stack" style="gap:12px">${rows.map(([k, v]) => html`<div class="stack" style="gap:2px"><span class="meta">${k}</span><span style="font-size:14px;line-height:1.4">${v}</span></div>`)}</div>
+    <div class="stack mt16" style="gap:8px">
+      <a class="btn btn-yellow block" href=${`#/o/${o.id}/entry`}>Додати фото чи голосове</a>
+      ${manager && html`<a class="btn btn-ghost block" href=${`#/o/${o.id}/report`}>Звіт дня для клієнта</a>`}
+      ${manager && o.client_token && html`<a class="btn btn-ghost block" href=${appUrl(`/c/${o.client_token}`)} target="_blank" rel="noopener">Як бачить клієнт</a>`}
+      ${o.lat && html`<a class="btn btn-ghost block" href=${mapsLink(o.lat, o.lng, `${o.title}, ${o.city}`)} target="_blank" rel="noopener">Маршрут у Google Maps</a>`}
+    </div>
   </div>`;
 }
 

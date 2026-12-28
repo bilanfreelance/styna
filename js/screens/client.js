@@ -35,7 +35,7 @@ export function ClientPage({ token }) {
     if (d === 'approve' && foreman) toast(`${firstName(foreman.full_name)} бачить ваше рішення в застосунку`);
   };
 
-  return html`<div class="screen no-nav">
+  return html`<div class="screen no-nav client-page">
     <div class="top">
       <div class="stack" style="gap:2px;min-width:0"><span class="meta">Ремонт від «${b.company.name}»</span><h1 class="ellipsis" style="font-size:20px;font-weight:800;letter-spacing:-.04em">${o.title}${o.apartment && html`, <span style="color:#6B6B6B">${o.apartment}</span>`}</h1></div>
       ${fLink && html`<a class="btn btn-white sm" style="height:44px" href=${fLink} target="_blank" rel="noopener" aria-label=${`Написати прорабу ${foreman.full_name}`}><${Icon} name=${foreman.telegram_username ? 'telegram' : 'phone'} size=${16} /> ${firstName(foreman.full_name)}</a>`}
@@ -43,6 +43,7 @@ export function ClientPage({ token }) {
 
     ${done && html`<a class="card mt12 center-row" style="text-decoration:none;color:inherit;background:var(--black);color:#fff" href=${`#/p/${token}`}><span class="icon-btn yellow"><${Icon} name="shield" /></span><span class="grow stack" style="gap:2px"><span class="row-title">Паспорт ремонту</span><span class="meta" style="color:#C4C7CC">Що в стінах, матеріали, гарантія і виклик майстра</span></span><${Icon} name="next" /></a>`}
 
+    <div class="client-cols"><div class="client-col">
     <div class="hero mt12" style="height:184px">
       <${Lines} w=${350} h=${184} variant="wave" opacity=${0.18} />
       <div style="position:absolute;left:20px;top:20px"><${Ring} pct=${pct} size=${112} label=${`Готово ${pct} відсотків`}><span style="font-size:30px;font-weight:800;letter-spacing:-.05em;line-height:1">${pct}%</span><span style="font-size:11px;color:var(--text2)">готово</span><//></div>
@@ -76,6 +77,7 @@ export function ClientPage({ token }) {
       </div>`)}
     </div>`}
 
+    </div><div class="client-col">
     ${bud.total > 0 && html`<div class="card mt8">
       <div class="between" style="align-items:flex-end"><div class="stack" style="gap:2px"><span class="meta">Оплачено</span><span class="num">${money(paid)} <small>з ${money(bud.total)} грн</small></span></div><span class="tag yellow">${bud.total ? Math.round((paid / bud.total) * 100) : 0}%</span></div>
       <div class="mt12"><${Bar} pct=${bud.total ? (paid / bud.total) * 100 : 0} /></div>
@@ -95,6 +97,7 @@ export function ClientPage({ token }) {
 
     ${b.changes.filter((c) => c.status !== 'pending').length > 0 && html`<div class="card mt8"><h2 class="h-card">Журнал змін</h2><div class="divider-list mt8">${b.changes.filter((c) => c.status !== 'pending').map((c) => html`<div class="between" style="padding:10px 0"><span class="txt grow">№${c.number} ${c.title}<br /><span class="meta">${c.status === 'approved' ? 'погоджено' : 'відхилено'} ${c.decided_at ? when(c.decided_at) : ''}</span></span><span class="strong">${c.status === 'approved' ? '+' : ''}${uah(c.amount)}</span></div>`)}</div></div>`}
 
+    </div></div>
     <p class="meta mt24" style="text-align:center">«${b.company.name}»${b.company.phone ? ` · ${b.company.phone}` : ''}<br />Сторінку створено в Styna</p>
 
     ${view && html`<${Viewer} items=${view.items} index=${view.i} onClose=${() => setView(null)} />`}

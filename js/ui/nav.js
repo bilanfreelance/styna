@@ -3,6 +3,7 @@ import { html, useState } from '../lib/html.js';
 import { Icon } from '../lib/icons.js';
 import { navigate } from '../lib/router.js';
 import { Sheet } from './kit.js';
+import { Logo } from '../lib/icons.js';
 
 export function Nav({ path, role }) {
   const [plus, setPlus] = useState(false);
@@ -11,11 +12,16 @@ export function Nav({ path, role }) {
     ? [{ to: '/', icon: 'home', label: 'Сьогодні' }, { to: '/map', icon: 'map', label: 'Мапа' }, { plus: true }, { to: '/objects', icon: 'building', label: 'Обʼєкти' }, { to: '/settings', icon: 'settings', label: 'Профіль' }]
     : [{ to: '/', icon: 'home', label: 'Головна' }, { to: '/map', icon: 'map', label: 'Мапа' }, { plus: true }, { to: '/objects', icon: 'building', label: 'Обʼєкти' }, { to: '/team', icon: 'team', label: 'Команда' }];
   const active = (to) => (to === '/' ? path === '/' : path.startsWith(to) || (to === '/objects' && path.startsWith('/o/')));
+  // На компʼютері бічне меню має ще гарантію й профіль
+  const extra = worker ? [] : [{ to: '/warranty', icon: 'shield', label: 'Гарантія' }, { to: '/settings', icon: 'settings', label: 'Профіль' }];
+  const link = (it, cls = '') => html`<a href=${'#' + it.to} class=${`${active(it.to) ? 'on' : ''} ${cls}`} aria-label=${it.label} aria-current=${active(it.to) ? 'page' : undefined}><${Icon} name=${it.icon} /><span class="lbl">${it.label}</span></a>`;
   return html`
     <nav class="nav" aria-label="Головне меню">
+      <a class="nav-brand" href="#/" aria-label="Styna, на головну"><${Logo} size=${36} /><span class="lbl">Styna</span></a>
       ${items.map((it) => it.plus
-        ? html`<button class="plus" aria-label="Додати" onClick=${() => setPlus(true)}><${Icon} name="plus" stroke=${2.2} /></button>`
-        : html`<a href=${'#' + it.to} class=${active(it.to) ? 'on' : ''} aria-label=${it.label} aria-current=${active(it.to) ? 'page' : undefined}><${Icon} name=${it.icon} />${active(it.to) && html`<span>${it.label}</span>`}</a>`)}
+        ? html`<button class="plus" aria-label="Додати" onClick=${() => setPlus(true)}><${Icon} name="plus" stroke=${2.2} /><span class="lbl">Додати</span></button>`
+        : link(it))}
+      ${extra.map((it) => link(it, 'desk-only'))}
     </nav>
     <${Sheet} open=${plus} onClose=${() => setPlus(false)} title="Що додати?">
       <div class="stack">

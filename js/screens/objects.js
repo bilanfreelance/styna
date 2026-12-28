@@ -45,7 +45,7 @@ export function Objects({ query = {} }) {
     </div>
     <input class="input mt12" placeholder="Пошук: вулиця, клієнт, район" value=${q} onInput=${(e) => setQ(e.target.value)} aria-label="Пошук обʼєктів" />
     ${!title && html`<div class="mt12"><${Chips} items=${F.map((x) => ({ ...x, n: objs.filter(x.test).length }))} value=${f} onChange=${setF} /></div>`}
-    <div class="stack mt12">
+    <div class="stack mt12 desk-grid">
       ${list.length === 0 && html`<${Empty}>${worker ? 'Вас ще не додали до жодного обʼєкта. Попросіть прораба.' : objs.length === 0 ? html`Додайте перший обʼєкт: адресу, клієнта і дату здачі. Етапи створяться за шаблоном.<div class="mt12"><a class="btn btn-yellow sm" href="#/objects/new">Додати обʼєкт</a></div>` : 'У цьому фільтрі обʼєктів немає.'}<//>`}
       ${list.map((o) => {
         const pay = query.pay && o.payments.filter((p) => p.status !== 'paid' && p.due_on && p.due_on <= until);

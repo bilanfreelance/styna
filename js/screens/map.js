@@ -7,8 +7,9 @@ import { OBJECT_STATUS } from '../data/domain.js';
 import { Chips, StatusChip, Bar, Sheet, Loading, ErrorBox } from '../ui/kit.js';
 import { MapView } from '../ui/mapview.js';
 import { navigate } from '../lib/router.js';
+import { nearbyStores } from '../lib/stores.js';
 import { telegramShare, mapsLink, telegramChat } from '../lib/share.js';
-import { dateLong, isoDay, addDays, time, dative, firstName } from '../lib/format.js';
+import { dateLong, isoDay, addDays, time, dative, firstName, nWord } from '../lib/format.js';
 import { useSession } from '../data/session.js';
 
 const FILTERS = [
@@ -27,6 +28,16 @@ export function MapScreen({ query }) {
   const [sel, setSel] = useState(query?.o || null);
   const [search, setSearch] = useState(false);
   const [focus, setFocus] = useState(null);
+  const [showStores, setShowStores] = useState(localStorage.getItem('styna:map:stores') === '1');
+  const [stores, setStores] = useState({ list: [], state: '' });
+  const [shop, setShop] = useState(null);
+  const toggleStores = () => { const v = !showStores; setShowStores(v); localStorage.setItem('styna:map:stores', v ? '1' : '0'); if (!v) setShop(null); };
+  useEffect(() => {
+    if (!showStores || !ov || stores.state) return;
+    setStores({ list: [], state: 'loading' });
+    nearbyStores(enrich(ov)).then((list) => setStores({ list, state: 'ok' })).catch((e) => setStores({ list: [], state: 'error', msg: e.message }));
+  }, [showStores, ov]);
+  const pick = (id) => { if (String(id).startsWith('shop:')) { setShop(stores.list.find((s) => s.id === id) || null); return; } setShop(null); setSel(id); };
   const shown = objs.filter(FILTERS.find((f) => f.id === filter).test).filter((o) => o.lat && o.lng);
   useEffect(() => { if (!sel && shown.length) setSel((shown.find((o) => o.status === 'in_progress') || shown[0]).id); }, [ov]);
   if (error && !ov) return html`<${ErrorBox} error=${error} />`;
@@ -38,22 +49,36 @@ export function MapScreen({ query }) {
     const st = OBJECT_STATUS[o.status];
     const warn = o.warranty.some((w) => w.status === 'new');
     return { id: o.id, lat: o.lat, lng: o.lng, color: warn ? '#FF7A59' : st.color, hollow: o.status === 'lead' || o.status === 'estimate', label: addr(o), aria: `${addr(o)}, ${st.label}`, selected: o.id === sel, mark: o.id === sel && o.status === 'in_progress' ? '' : '' };
-  });
+  }).concat(showStores ? stores.list.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, shop: true, aria: `${s.name}, ${s.kind}`, selected: false })) : []);
 
   return html`<div class="screen">
     <div class="top">
       <h1 style="font-size:26px;font-weight:800;letter-spacing:-.04em">Мапа <span style="color:var(--muted)">обʼєктів</span></h1>
       <button class="icon-btn" aria-label="Знайти адресу" onClick=${() => setSearch(true)}><${Icon} name="search" size=${18} stroke=${2} /></button>
     </div>
-    <div class="mt12"><${Chips} items=${FILTERS.map((f) => ({ ...f, n: objs.filter(f.test).length }))} value=${filter} onChange=${(v) => { setFilter(v); setSel(null); }} /></div>
-    <div class="mt12" style="position:relative">
-      <${MapView} points=${points} onSelect=${setSel} height="max(460px, calc(100dvh - 230px))" fitKey=${filter} focus=${focus} />
+    <div class="center-row mt12" style="gap:8px;align-items:center"><div class="grow" style="min-width:0"><${Chips} items=${FILTERS.map((f) => ({ ...f, n: objs.filter(f.test).length }))} value=${filter} onChange=${(v) => { setFilter(v); setSel(null); }} /></div>
+      <button class=${`chip${showStores ? ' on' : ''}`} style="flex-shrink:0" aria-pressed=${showStores} onClick=${toggleStores}>${showStores ? (stores.state === 'loading' ? 'Магазини…' : `Магазини ${stores.list.length}`) : 'Магазини'}</button></div>
+    ${showStores && stores.state === 'error' && html`<p class="help mt8" style="color:var(--alert-text)">${stores.msg}</p>`}
+    <div class="map-layout mt12">
+    <aside class="map-aside desk-only">
+      ${cur && html`<div class="card map-aside-card">${worker ? html`<${WorkerCard} o=${cur} />` : html`<${OwnerCard} o=${cur} members=${ov.members} dispatches=${ov.dispatches} key=${cur.id} />`}</div>`}
+      <div class="meta mt16">${nWord(shown.length, ['обʼєкт', 'обʼєкти', 'обʼєктів'])} на мапі</div>
+      <div class="stack mt8" style="gap:6px">${shown.map((o) => html`<button class=${`list-row${o.id === sel ? ' sel' : ''}`} key=${o.id} onClick=${() => { setSel(o.id); setFocus({ lat: o.lat, lng: o.lng, bottom: 0, key: Date.now() }); }}>
+        <span class="dot" style=${`background:${o.warranty.some((w) => w.status === 'new') ? '#FF7A59' : OBJECT_STATUS[o.status].color}`}></span>
+        <span class="grow stack" style="gap:2px;min-width:0"><span class="row-title ellipsis">${addr(o)}</span><span class="meta ellipsis">${[OBJECT_STATUS[o.status].label, o.client?.full_name].filter(Boolean).join(' · ')}</span></span>
+        ${o.status === 'in_progress' && html`<span class="strong" style="font-size:13px">${o.progress}%</span>`}
+      </button>`)}</div>
+    </aside>
+    <div class="map-main" style="position:relative">
+      <${MapView} points=${points} onSelect=${pick} height="max(460px, calc(100dvh - 230px))" fitKey=${filter} focus=${focus} />
       ${shown.length === 0 && html`<div class="map-empty">${objs.length === 0 ? (worker ? 'Вас ще не додали до жодного обʼєкта.' : html`Обʼєктів ще немає. <a href="#/objects/new">Додати перший</a>`) : 'У цьому фільтрі обʼєктів з міткою немає.'}</div>`}
       ${!worker && noPin.length > 0 && html`<a class="map-nopin" href=${`#/o/${noPin[0].id}/edit`}>${noPin.length === 1 ? '1 обʼєкт' : `${noPin.length} обʼєкти`} без мітки: поставити</a>`}
-      ${cur && html`<div class="map-sheet">${worker ? html`<${WorkerCard} o=${cur} />` : html`<${OwnerCard} o=${cur} members=${ov.members} dispatches=${ov.dispatches} key=${cur.id} />`}</div>`}
+      ${shop && html`<div class="map-sheet shop-sheet"><${ShopCard} s=${shop} onClose=${() => setShop(null)} /></div>`}
+      ${cur && !shop && html`<div class="map-sheet mob-only">${worker ? html`<${WorkerCard} o=${cur} />` : html`<${OwnerCard} o=${cur} members=${ov.members} dispatches=${ov.dispatches} key=${cur.id} />`}</div>`}
+    </div>
     </div>
     <${Sheet} open=${search} onClose=${() => setSearch(false)} title="Знайти обʼєкт">
-      <${SearchList} objs=${objs} onPick=${(id) => { const o = objs.find((x) => x.id === id); setFilter('all'); setSel(id); setSearch(false); if (o?.lat) setFocus({ lat: o.lat, lng: o.lng, bottom: 260, key: Date.now() }); else if (!worker) navigate(`/o/${id}/edit`); }} />
+      <${SearchList} objs=${objs} onPick=${(id) => { const o = objs.find((x) => x.id === id); setFilter('all'); setSel(id); setSearch(false); if (o?.lat) setFocus({ lat: o.lat, lng: o.lng, bottom: window.innerWidth >= 1100 ? 0 : 260, key: Date.now() }); else if (!worker) navigate(`/o/${id}/edit`); }} />
     <//>
   </div>`;
 }
@@ -84,6 +109,7 @@ function OwnerCard({ o, members, dispatches }) {
     <div class="between" style="align-items:center"><a href=${`#/o/${o.id}`} style="font-size:17px;font-weight:700;letter-spacing:-.02em;color:#fff;text-decoration:none" class="ellipsis">${addr(o)}</a><${StatusChip} status=${o.status} /></div>
     <div class="meta mt4">${[o.client?.full_name, o.stage && o.status === 'in_progress' ? `${o.stage.name}, етап ${o.stage.position} з ${o.stages.length}` : o.status === 'lead' ? `замір ${o.start_date ? dateLong(o.start_date) : ''}` : o.status === 'estimate' ? `старт ${o.start_date ? dateLong(o.start_date) : 'не визначено'}` : null].filter(Boolean).join(' · ')}</div>
     ${o.stages.length > 0 && html`<div class="center-row mt12"><div class="grow"><${Bar} pct=${o.progress} color=${OBJECT_STATUS[o.status].color === '#FFFFFF' ? '#9A9A9A' : OBJECT_STATUS[o.status].color} /></div><span class="strong" style="font-size:12px;color:var(--text3)">${o.progress}%</span></div>`}
+    <div class="row-btns mt12"><a class="btn btn-white sm grow" href=${`#/o/${o.id}`}>Відкрити обʼєкт</a>${o.lat && html`<a class="btn btn-ghost sm" href=${mapsLink(o.lat, o.lng, addr(o) + ', ' + o.city)} target="_blank" rel="noopener"><${Icon} name="nav" size=${16} /> Маршрут</a>`}</div>
     ${team.length > 0 && html`
       <div class="between mt12" style="border-top:1px solid rgba(255,255,255,.1);padding-top:12px"><span class="meta">Кому надіслати обʼєкт</span><span class="meta">адреса, вхід, завдання</span></div>
       <div class="chips mt8" style="margin:0;padding:0">${team.slice(0, 6).map((m) => html`<button class=${`chip sm${m.id === who ? ' on' : ''}`} onClick=${() => setWho(m.id)}>${firstName(m.full_name)}</button>`)}</div>
@@ -104,5 +130,14 @@ function WorkerCard({ o }) {
       <a class="btn btn-yellow grow" href=${mapsLink(o.lat, o.lng, addr(o) + ', ' + o.city)} target="_blank" rel="noopener"><${Icon} name="nav" size=${16} /> Навігація</a>
       <a class="btn btn-ghost" href=${`#/o/${o.id}/entry`}><${Icon} name="camera" size=${16} /> Фото</a>
     </div>
+    <a class="btn btn-white block mt8" href=${`#/o/${o.id}`}>Відкрити обʼєкт</a>
     ${o.foreman?.telegram_username && html`<a class="btn btn-dark block mt8" href=${telegramChat(o.foreman.telegram_username)} target="_blank" rel="noopener">Написати прорабу</a>`}`;
+}
+
+function ShopCard({ s, onClose }) {
+  return html`<div class="between" style="align-items:flex-start;gap:12px"><div class="stack" style="gap:2px;min-width:0"><span class="row-title">${s.name}</span><span class="meta">${[s.kind, s.street].filter(Boolean).join(' · ')}</span></div>
+      <button class="icon-btn" style="width:36px;height:36px" aria-label="Закрити" onClick=${onClose}><${Icon} name="x" size=${16} /></button></div>
+    ${s.hours && html`<div class="meta mt8" style="color:var(--text2)">Години роботи: ${s.hours}</div>`}
+    <div class="row-btns mt12"><a class="btn btn-yellow sm grow" href=${mapsLink(s.lat, s.lng, s.name)} target="_blank" rel="noopener"><${Icon} name="nav" size=${16} /> Маршрут</a>${s.phone && html`<a class="btn btn-ghost sm" href=${`tel:${s.phone.replace(/[^+\d]/g, '')}`}>Подзвонити</a>`}</div>
+    <p class="help mt8">Дані OpenStreetMap: години й телефон можуть бути застарілими.</p>`;
 }

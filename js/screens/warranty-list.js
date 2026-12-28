@@ -18,7 +18,7 @@ export function WarrantyList() {
   return html`<div class="screen">
     <${Top} title="Гарантійні заявки" backTo="/" />
     <div class="mt12"><${Chips} items=${[{ id: 'open', label: 'Відкриті', n: ov.warranty.filter((w) => w.status !== 'done').length }, { id: 'done', label: 'Виконані', n: ov.warranty.filter((w) => w.status === 'done').length }]} value=${f} onChange=${setF} /></div>
-    <div class="stack mt12">
+    <div class="stack mt12 desk-grid">
       ${list.length === 0 && html`<${Empty}>${f === 'open' ? 'Відкритих заявок немає.' : 'Виконаних заявок ще немає.'}<//>`}
       ${list.map((w) => { const o = objs.find((x) => x.id === w.object_id); const st = WARRANTY_STATUS[w.status]; return html`<div class="card" key=${w.id}>
         <div class="between" style="align-items:center"><span class="meta">№${w.number} · ${when(w.created_at)}</span><span class=${`tag ${st.tone}`}>${st.label}${w.scheduled_for ? ` на ${dateLong(w.scheduled_for)}` : ''}</span></div>

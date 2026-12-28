@@ -4,7 +4,7 @@ import { Icon } from '../lib/icons.js';
 import { api, useData, mutate } from '../data/api.js';
 import { enrich, decisions, monthSummary, expected, addr } from '../data/derive.js';
 import { weekdayLong, uah, money, dateLong, inMonth, nWord, plural, isoDay, addDays, when, dative, firstName } from '../lib/format.js';
-import { Lines, Avatar, Sheet, Loading, ErrorBox, Field } from '../ui/kit.js';
+import { Lines, Avatar, Sheet, Loading, ErrorBox, Field, Bar } from '../ui/kit.js';
 import { navigate } from '../lib/router.js';
 import { telegramShare, appUrl } from '../lib/share.js';
 
@@ -49,7 +49,8 @@ export function Home() {
       </div>
     </div>
 
-    <div class="hero mt16" style="height:228px">
+    <div class="dash mt16"><div class="dash-main">
+    <div class="hero" style="height:228px">
       <${Lines} w=${350} h=${228} />
       <div class="hero-in" style="justify-content:space-between">
         <span style="font-size:13px;color:var(--text2)">Обʼєкти зараз</span>
@@ -77,7 +78,16 @@ export function Home() {
       </a>
     </div>
 
-    <div class="between mt24"><h1 class="h-section">Потребує <span>рішення</span></h1><span class="meta">${list.length ? nWord(list.length, ['пункт', 'пункти', 'пунктів']) : ''}</span></div>
+    <div class="desk-only mt24">
+      <div class="between"><h2 class="h-sub">Обʼєкти в роботі</h2><a class="meta" href="#/objects" style="color:var(--yellow)">усі обʼєкти</a></div>
+      <div class="desk-grid mt12">${inWork.map((o) => html`<a class="card" key=${o.id} href=${`#/o/${o.id}`} style="text-decoration:none;color:inherit">
+        <div class="between"><span class="row-title ellipsis">${addr(o)}</span><span class="strong" style="font-size:13px">${o.progress}%</span></div>
+        <div class="mt8"><${Bar} pct=${o.progress} /></div>
+        <div class="between mt8"><span class="meta" style="color:var(--text2)">${o.stageLabel}</span><span class="meta">здача ${o.due_date ? dateLong(o.due_date) : '—'}</span></div>
+      </a>`)}</div>
+    </div>
+    </div><div class="dash-side">
+    <div class="between dash-side-head"><h1 class="h-section">Потребує <span>рішення</span></h1><span class="meta">${list.length ? nWord(list.length, ['пункт', 'пункти', 'пунктів']) : ''}</span></div>
     <div class="stack mt12">
       ${list.length === 0 && html`<div class="empty">Нічого не чекає на вас. Нові зміни, оплати й заявки зʼявляться тут.</div>`}
       ${list.slice(0, 8).map((it) => html`<div class="list-row" key=${it.id}>
@@ -86,6 +96,7 @@ export function Home() {
         <button class=${`btn sm ${it.kind === 'warranty' || it.kind === 'report' ? 'btn-yellow' : 'btn-ghost'}`} onClick=${() => act(it)}>${it.btn}</button>
       </div>`)}
     </div>
+    </div></div>
 
     <${AssignSheet} item=${assign} onClose=${() => setAssign(null)} />
     <${Sheet} open=${bell} onClose=${() => setBell(false)} title="Сповіщення">
