@@ -1,7 +1,7 @@
 // Будівельні магазини поруч з обʼєктами: безкоштовні дані OpenStreetMap через Overpass API.
 // Результат кешуємо в браузері на 7 днів, щоб не питати сервер щоразу.
 const KINDS = { doityourself: 'Будівельний магазин', hardware: 'Господарський магазин', trade: 'Будівельна база', paint: 'Фарби', tiles: 'Плитка', flooring: 'Підлога', bathroom_furnishing: 'Сантехніка', electrical: 'Електротовари' };
-const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 const DAY = 86400000;
 
 export async function nearbyStores(points) {
@@ -18,7 +18,8 @@ export async function nearbyStores(points) {
   const q = `[out:json][timeout:20];nwr["shop"~"^(${Object.keys(KINDS).join('|')})$"](${S},${W},${N},${E});out center 150;`;
   let data = null;
   for (const url of ENDPOINTS) {
-    try { const res = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }); if (res.ok) { data = await res.json(); break; } } catch {}
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
+    try { const res = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal }); if (res.ok) { data = await res.json(); break; } } catch {} finally { clearTimeout(t); }
   }
   if (!data) throw new Error('Не вдалося завантажити магазини. Спробуйте пізніше.');
   const list = (data.elements || []).map((e) => {

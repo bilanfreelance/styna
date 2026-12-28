@@ -310,7 +310,7 @@ h1,h2,h3,p{margin:0}
   .app.wide .top{min-height:56px}
   .mob-only{display:none!important}
   .map-layout{display:grid;grid-template-columns:380px minmax(0,1fr);gap:var(--s4);align-items:start}
-  .map-aside{display:block;max-height:calc(100vh - 190px);overflow:auto;padding-right:var(--s1)}
+  .map-aside{display:block;max-height:calc(100vh - 190px);overflow:auto;padding-right:var(--s1);scrollbar-width:thin;scrollbar-color:#2F3237 transparent}
   .map-aside-card{padding:var(--s4)}
   .app.wide .map-main .map-wrap{height:calc(100vh - 190px)!important;min-height:520px}
   .list-row.sel{background:#232528;outline:1px solid rgba(255,200,61,.6)}

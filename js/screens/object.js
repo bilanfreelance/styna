@@ -89,8 +89,7 @@ function ObjSummary({ b, manager, cur }) {
   return html`<div class="card desk-only mt12">
     <div class="stack" style="gap:12px">${rows.map(([k, v]) => html`<div class="stack" style="gap:2px"><span class="meta">${k}</span><span style="font-size:14px;line-height:1.4">${v}</span></div>`)}</div>
     <div class="stack mt16" style="gap:8px">
-      <a class="btn btn-yellow block" href=${`#/o/${o.id}/entry`}>Додати фото чи голосове</a>
-      ${manager && html`<a class="btn btn-ghost block" href=${`#/o/${o.id}/report`}>Звіт дня для клієнта</a>`}
+      ${manager ? html`<a class="btn btn-yellow block" href=${`#/o/${o.id}/report`}>Звіт дня для клієнта</a>` : html`<a class="btn btn-yellow block" href=${`#/o/${o.id}/entry`}>Додати фото</a>`}
       ${manager && o.client_token && html`<a class="btn btn-ghost block" href=${appUrl(`/c/${o.client_token}`)} target="_blank" rel="noopener">Як бачить клієнт</a>`}
       ${o.lat && html`<a class="btn btn-ghost block" href=${mapsLink(o.lat, o.lng, `${o.title}, ${o.city}`)} target="_blank" rel="noopener">Маршрут у Google Maps</a>`}
     </div>
