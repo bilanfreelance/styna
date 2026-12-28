@@ -213,7 +213,7 @@ h1,h2,h3,p{margin:0}
 
 /* мапа */
 .map-wrap{position:relative;border-radius:var(--r-xl);overflow:hidden;background:#121314}
-.map-canvas{position:absolute;inset:0}
+.map-wrap .map-canvas,.map-wrap .map-canvas.maplibregl-map{position:absolute;inset:0;width:100%;height:100%}
 .map-pin{width:44px;height:44px;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
 .map-pin .core{position:relative;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#000;font-size:12px;font-weight:800}
 .map-pin .label{position:absolute;bottom:40px;white-space:nowrap;font-size:var(--t-meta);font-weight:700;color:#000;background:#fff;padding:6px 10px;border-radius:var(--r-pill);pointer-events:none}

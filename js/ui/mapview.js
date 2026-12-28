@@ -40,8 +40,10 @@ export function MapView({ points = [], onSelect, onPick, height = 520, picking =
         const m = new ml.Map({ container: box.current, style: darkStyle(), center: center || (b ? [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2] : DEFAULT_CENTER), zoom: 12, attributionControl: false, dragRotate: false, pitchWithRotate: false });
         m.touchZoomRotate.disableRotation();
         map.current = m;
+        // Мапа підлаштовується, коли змінюється розмір блоку (поворот телефону, ширина вікна)
+        if (window.ResizeObserver) { const ro = new ResizeObserver(() => map.current?.resize()); ro.observe(box.current); m.once('remove', () => ro.disconnect()); }
         timer = setTimeout(() => { if (!m.loaded()) { m.remove(); map.current = null; !dead && setMode('schema'); } }, 9000);
-        m.on('load', () => { clearTimeout(timer); if (dead) return; setMode('map'); if (b && points.length > 1) m.fitBounds(b, { padding: { top: 60, bottom: 260, left: 40, right: 40 }, maxZoom: 15, duration: 0 }); });
+        m.on('load', () => { clearTimeout(timer); if (dead) return; setMode('map'); m.resize(); if (b && points.length > 1) m.fitBounds(b, { padding: { top: 60, bottom: 260, left: 40, right: 40 }, maxZoom: 15, duration: 0 }); });
         m.on('error', (e) => { window.__stynaMapError = String(e?.error?.message || e?.message || 'error'); if (!m.loaded() && /Failed to fetch|NetworkError|style/i.test(e?.error?.message || '')) { clearTimeout(timer); m.remove(); map.current = null; !dead && setMode('schema'); } });
       } catch (e) { console.warn('Мапа недоступна', e); window.__stynaMapError = String(e?.message || e); !dead && setMode('schema'); }
     })();
