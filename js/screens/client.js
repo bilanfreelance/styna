@@ -64,7 +64,9 @@ export function ClientPage({ token }) {
     ${(pending.length > 0 || recent.length > 0) && html`<div class="card mt8 stack g16">
       ${pending.map((c) => html`<div key=${c.id}>
         <span class="strong" style="font-size:12px;color:var(--l-alert)">Потрібне ваше рішення</span>
-        <p class="txt mt4">${c.description || c.title}${!c.description?.includes('грн') ? ` +${uah(c.amount)}${c.extra_days ? `, плюс ${nWord(c.extra_days, ['день', 'дні', 'днів'])}` : ''}.` : ''}</p>
+        <p class="row-title mt4">${c.title}</p>
+        ${c.description && html`<p class="txt mt4" style="color:#3A3A3A">${c.description}</p>`}
+        <p class="meta mt8">${`+${uah(c.amount)}`}${c.extra_days ? ` · плюс ${nWord(c.extra_days, ['день', 'дні', 'днів'])} до строку` : ' · строк не змінюється'}</p>
         <div class="row-btns mt12"><button class="btn btn-black sm grow" style="height:44px;font-size:13px" onClick=${() => decide(c, 'approve')}>Погоджую +${uah(c.amount)}</button><button class="btn btn-ghost sm" style="height:44px;font-size:13px" onClick=${() => setAsk(c)}>Запитати</button></div>
       </div>`)}
       ${recent.filter((c) => !pending.includes(c)).map((c) => html`<div class="center-row" key=${c.id}>

@@ -22,7 +22,7 @@ export function Passport({ token }) {
   const curRoom = room || roomsWith[0]?.id || null;
   const roomEntries = hidden.filter((e) => e.room_id === curRoom).sort((a, c) => a.created_at.localeCompare(c.created_at));
   const e = roomEntries[Math.min(pick, roomEntries.length - 1)];
-  const passportPhotos = b.entries.filter((x) => (x.in_passport || x.hidden_work) && (!curRoom || x.room_id === curRoom || !x.room_id)).flatMap((x) => x.media_ids.filter(isPic).map((m) => ({ m: b.media[m], src: x.source, text: x.text })));
+  const passportPhotos = b.entries.filter((x) => (x.in_passport || x.hidden_work) && (!curRoom || x.room_id === curRoom)).flatMap((x) => x.media_ids.filter(isPic).map((m) => ({ m: b.media[m], src: x.source, text: x.text })));
   const title = e ? (e.text.split(':')[0] || '').slice(0, 60) : '';
   const done = ['handed_over', 'warranty'].includes(o.status);
 
@@ -53,7 +53,7 @@ export function Passport({ token }) {
         ${roomEntries.length > 1 && html`<div class="chips wrap mt12">${roomEntries.map((x, i) => html`<button class=${`chip sm${i === pick ? ' on' : ''}`} onClick=${() => setPick(i)}>Стіна ${i + 1}</button>`)}</div>`}
       </div>`}
       <div class="card mt8">
-        <div class="between"><h2 class="h-sub">Фото стін до оздоблення</h2><span class="meta">${nWord(passportPhotos.length, ['фото', 'фото', 'фото'])}</span></div>
+        <div class="between"><h2 class="h-sub">${curRoom ? `Фото: ${(b.rooms.find((r) => r.id === curRoom)?.name || 'кімната').toLowerCase()}` : 'Фото стін до оздоблення'}</h2><span class="meta">${nWord(passportPhotos.length, ['фото', 'фото', 'фото'])}</span></div>
         <div class="grid4 mt12" style="gap:6px">
           ${passportPhotos.slice(0, 11).map((p, i) => html`<${Media} m=${p.m} alt=${p.text} badge=${p.src === 'client' ? 'Ваше фото' : null} style="height:72px;border-radius:12px" onClick=${() => setView({ items: passportPhotos.map((x) => x.m), i, text: p.text })} />`)}
           <${PhotoPick} cls="add-tile" multiple=${false} label="Додати фото в паспорт" onPick=${(fs) => mutate(() => api.clientAddPhoto(token, { file: fs[0], room_id: curRoom }), 'Фото додано в паспорт')}><span style="height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><${Icon} name="plus" size=${18} />Додати фото</span><//>
