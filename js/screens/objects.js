@@ -31,12 +31,13 @@ export function Objects({ query = {} }) {
   let list = objs.filter(F.find((x) => x.id === f).test);
   if (query.today) list = objs.filter((o) => o.todayEntries.length);
   if (query.pay) list = objs.filter((o) => o.payments.some((p) => p.status !== 'paid' && p.due_on && p.due_on <= until));
-  if (pick) list = objs.filter((o) => o.status !== 'lead');
+  if (pick) list = objs.filter((o) => (pick === 'estimate' ? true : o.status !== 'lead'));
   list = list.filter((o) => `${addr(o)} ${o.client?.full_name || ''} ${o.district}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => OBJECT_STATUS[a.status].order === OBJECT_STATUS[b.status].order ? (a.due_date || '9').localeCompare(b.due_date || '9') : ({ in_progress: 0, estimate: 1, lead: 2, warranty: 3, handed_over: 3 }[a.status] - { in_progress: 0, estimate: 1, lead: 2, warranty: 3, handed_over: 3 }[b.status]));
 
-  const title = pick === 'entry' ? 'Куди додати запис?' : pick === 'change' ? 'Для якого обʼєкта зміна?' : query.today ? 'Записи сьогодні' : query.pay ? 'Очікуємо оплат' : null;
-  const go = (o) => navigate(pick === 'entry' ? `/o/${o.id}/entry` : pick === 'change' ? `/o/${o.id}/change` : query.today ? `/o/${o.id}/report` : `/o/${o.id}`);
+  const PICK = { entry: ['Куди додати запис?', (o) => `/o/${o.id}/entry`], change: ['Для якого обʼєкта зміна?', (o) => `/o/${o.id}/change`], estimate: ['Для якого обʼєкта кошторис?', (o) => `/o/${o.id}/estimate`], defect: ['Де дефект?', (o) => `/o/${o.id}?t=defects`], materials: ['Для якого обʼєкта матеріали?', (o) => `/o/${o.id}?t=materials`] };
+  const title = PICK[pick] ? PICK[pick][0] : query.today ? 'Записи сьогодні' : query.pay ? 'Очікуємо оплат' : null;
+  const go = (o) => navigate(PICK[pick] ? PICK[pick][1](o) : query.today ? `/o/${o.id}/report` : `/o/${o.id}`);
 
   return html`<div class="screen">
     <div class="top">

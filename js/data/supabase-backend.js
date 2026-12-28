@@ -92,7 +92,8 @@ export const supa = {
   // ── огляд ──
   async overview() {
     const money = canMoney();
-    const [objects, members, clients, stages, warranty, entriesToday, hidden, reportsToday, dispatches, finance, changes, payments] = await Promise.all([
+    const since45 = new Date(Date.now() - 45 * 86400000).toISOString(), since14 = isoDay(new Date(Date.now() - 14 * 86400000));
+    const [objects, members, clients, stages, warranty, entriesToday, hidden, reportsToday, dispatches, finance, changes, payments, entriesRecent, reportsRecent, receipts, reminders, defects, material_requests, payouts] = await Promise.all([
       sb.from('objects').select('*').order('created_at').then(ok),
       sb.from('members').select('*').order('created_at').then(ok),
       sb.from('clients').select('*').then(ok),
@@ -105,6 +106,13 @@ export const supa = {
       money ? sb.from('object_finance').select('*').then(ok) : [],
       money ? sb.from('changes').select('*').then(ok) : [],
       money ? sb.from('payments').select('*').then(ok) : [],
+      sb.from('entries').select('id,object_id,kind,media_ids,stage_id,author_id,created_at,hidden_work,room_id,text').gte('created_at', since45).then(ok),
+      sb.from('reports').select('object_id,date,status,sent_at').gte('date', since14).then(ok),
+      money ? sb.from('receipts').select('id,object_id,shop,total,purchased_on,paid_by,items').then(ok) : [],
+      sb.from('reminders').select('*').then(ok),
+      sb.from('defects').select('*').then(ok),
+      sb.from('material_requests').select('*').then(ok),
+      money ? sb.from('payouts').select('*').then(ok) : [],
     ]);
     const fin = Object.fromEntries(finance.map((f) => [f.object_id, f.budget_total]));
     return {
@@ -113,6 +121,7 @@ export const supa = {
       stages, changes, payments, warranty,
       entriesToday: entriesToday.map((e) => ({ ...e, photos: e.media_ids.length })),
       hiddenEntries: hidden, reportsToday, dispatches,
+      entriesRecent: entriesRecent.map((e) => ({ ...e, photos: (e.media_ids || []).length })), reportsRecent, receipts, reminders, defects, material_requests, payouts,
     };
   },
 
@@ -121,7 +130,7 @@ export const supa = {
     const q = (t, sel = '*') => sb.from(t).select(sel).eq('object_id', id);
     const object = ok(await sb.from('objects').select('*').eq('id', id).maybeSingle());
     if (!object) throw new Error('Обʼєкт не знайдено або немає доступу');
-    const [stages, entries, media, floors, rooms, pins, materials, reports, dispatches, members, client, finance, changes, payments, receipts, warranty, reminders] = await Promise.all([
+    const [stages, entries, media, floors, rooms, pins, materials, reports, dispatches, members, client, finance, changes, payments, receipts, warranty, reminders, defects, material_requests, stock_items, payouts] = await Promise.all([
       q('stages').order('position').then(ok), q('entries').order('created_at', { ascending: false }).then(ok), q('media').then(ok),
       q('floors').order('position').then(ok), q('rooms').order('position').then(ok), q('pins').then(ok), q('materials').then(ok),
       q('reports').order('date', { ascending: false }).then(ok), q('dispatches').order('sent_at', { ascending: false }).then(ok),
@@ -133,14 +142,16 @@ export const supa = {
       money ? q('receipts').order('purchased_on', { ascending: false }).then(ok) : [],
       money ? q('warranty_requests').order('created_at', { ascending: false }).then(ok) : [],
       money ? q('reminders').order('due_on').then(ok) : [],
+      q('defects').order('created_at', { ascending: false }).then(ok), q('material_requests').order('created_at', { ascending: false }).then(ok), q('stock_items').order('name').then(ok),
+      money ? q('payouts').then(ok) : [],
     ]);
     return {
-      object: { ...object, budget_total: money ? Number(finance?.budget_total || 0) : null },
+      object: { ...object, budget_total: money ? Number(finance?.budget_total || 0) : null, estimate: money ? finance?.estimate || [] : [], estimate_note: money ? finance?.estimate_note || '' : '' },
       company: ctx.company, client,
       foreman: members.find((m) => m.id === object.foreman_id) || null,
       workers: members.filter((m) => object.worker_ids?.includes(m.id)),
       stages, entries, media: Object.fromEntries(media.map((m) => [m.id, m])),
-      changes, payments, receipts, floors, rooms, pins, materials, reports, warranty, reminders, dispatches,
+      changes, payments, receipts, floors, rooms, pins, materials, reports, warranty, reminders, dispatches, defects, material_requests, stock_items, payouts,
     };
   },
 
@@ -156,11 +167,13 @@ export const supa = {
       else rest.client_id = ok(await sb.from('clients').insert({ ...cl, company_id: ctx.company.id }).select('id').single()).id;
     }
     let objectId = id;
-    if (id) ok(await sb.from('objects').update(rest).eq('id', id));
+    if (id) { if (Object.keys(rest).length) ok(await sb.from('objects').update(rest).eq('id', id)); }
     else {
       const o = ok(await sb.from('objects').insert({ status: 'lead', city: ctx.company.city, ...rest, company_id: ctx.company.id }).select('*').single());
       objectId = o.id;
-      ok(await sb.from('stages').insert(buildStages(o.start_date).map((s) => ({ ...s, object_id: o.id }))));
+      const st = buildStages(o.start_date, o.due_date, o.kind);
+      ok(await sb.from('stages').insert(st.map((s) => ({ ...s, object_id: o.id }))));
+      if (!o.due_date && o.start_date) ok(await sb.from('objects').update({ due_date: st[st.length - 1].ends_on }).eq('id', o.id));
       const f = ok(await sb.from('floors').insert({ object_id: o.id, name: o.kind === 'Будинок' ? '1 поверх' : 'Квартира', position: 1 }).select('id').single());
       ok(await sb.from('rooms').insert(['Кухня', 'Санвузол', 'Кімната', 'Коридор'].map((name, i) => ({ object_id: o.id, floor_id: f.id, name, position: i + 1 }))));
     }
@@ -171,6 +184,32 @@ export const supa = {
 
   async saveStage(s) { if (s.id) { const { id, ...r } = s; ok(await sb.from('stages').update(r).eq('id', id)); } else ok(await sb.from('stages').insert({ position: 99, ...s })); },
   async deleteStage(id) { ok(await sb.from('stages').delete().eq('id', id)); },
+  async saveChecklist(stageId, checklist) { ok(await sb.rpc('stage_checklist', { p_stage: stageId, p_checklist: checklist })); },
+  async addTemplateStages(objectId) {
+    const o = ok(await sb.from('objects').select('id,start_date,due_date,kind').eq('id', objectId).single());
+    const have = ok(await sb.from('stages').select('id').eq('object_id', objectId));
+    if (have.length) throw new Error('Етапи вже є');
+    ok(await sb.from('stages').insert(buildStages(o.start_date, o.due_date, o.kind).map((s) => ({ ...s, object_id: objectId }))));
+  },
+
+  // ── дефекти, заявки на матеріали, облік матеріалів, виплати ──
+  async saveRow(table, { file, fixFile, ...row }) {
+    if (!['defects', 'material_requests', 'stock_items', 'payouts'].includes(table)) throw new Error('Невідома таблиця');
+    let objectId = row.object_id;
+    if (!objectId && row.id && (file || fixFile)) objectId = ok(await sb.from(table).select('object_id').eq('id', row.id).single()).object_id;
+    if (file) [row.media_id] = await storeFiles(objectId, [file]);
+    if (fixFile) [row.fixed_media_id] = await storeFiles(objectId, [fixFile]);
+    if (table === 'stock_items') row.updated_at = new Date().toISOString();
+    if (row.id) { const { id, ...x } = row; return ok(await sb.from(table).update(x).eq('id', id).select('*').single()); }
+    if (table === 'defects') row.created_by_name = row.created_by_name || ctx.member.full_name;
+    if (table === 'material_requests') { row.author_id = ctx.member.id; row.author_name = ctx.member.full_name; }
+    return ok(await sb.from(table).insert(row).select('*').single());
+  },
+  async deleteRow(table, id) {
+    if (!['defects', 'material_requests', 'stock_items', 'payouts'].includes(table)) throw new Error('Невідома таблиця');
+    ok(await sb.from(table).delete().eq('id', id));
+  },
+  async saveEstimate(objectId, estimate, note = '') { ok(await sb.from('object_finance').upsert({ object_id: objectId, estimate, estimate_note: note })); },
 
   async addEntry({ files = [], ...e }) {
     const media_ids = await storeFiles(e.object_id, files);
@@ -246,6 +285,9 @@ export const supa = {
     return b;
   },
   async clientDecide(token, changeId, decision, comment = '') { ok(await sb.rpc('client_decide', { p_token: token, p_change: changeId, p_decision: decision, p_comment: comment })); },
+  async clientAcceptStage(token, stageId, note = '') { ok(await sb.rpc('client_accept_stage', { p_token: token, p_stage: stageId, p_note: note })); },
+  async clientReportDefect(token, title, stageId = null) { ok(await sb.rpc('client_report_defect', { p_token: token, p_title: title, p_stage: stageId })); },
+  async clientReview(token, rating, text, publicOk) { ok(await sb.rpc('client_review', { p_token: token, p_rating: rating, p_text: text, p_public: !!publicOk })); },
   async clientUndo(token, changeId) { ok(await sb.rpc('client_undo', { p_token: token, p_change: changeId })); },
   async clientWarranty(token, { file, reason, description }) {
     let media = null;
@@ -266,6 +308,8 @@ export const supa = {
     return list.map((o) => ({ ...o, before: o.before ? { id: o.before, url: urls[o.before] } : null, after: o.after ? { id: o.after, url: urls[o.after] } : null }));
   },
   async publicCompany(companyId) { return ok(await sb.rpc('public_company', { p_company: companyId })); },
+  async leadCompany(token) { return ok(await sb.rpc('lead_company', { p_token: token })); },
+  async submitLead(token, d) { ok(await sb.rpc('submit_lead', { p_token: token, p_name: d.name, p_phone: d.phone, p_address: d.address, p_kind: d.kind || '', p_note: d.note || '', p_lat: d.lat ?? null, p_lng: d.lng ?? null })); },
 
   async resetDemo() {},
 };

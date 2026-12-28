@@ -3,6 +3,7 @@ import { html, useState, useMemo } from '../lib/html.js';
 import { Icon } from '../lib/icons.js';
 import { api, useData, mutate } from '../data/api.js';
 import { enrich, decisions, monthSummary, expected, addr } from '../data/derive.js';
+import { analyze } from '../data/insights.js';
 import { weekdayLong, uah, money, dateLong, inMonth, nWord, plural, isoDay, addDays, when, dative, firstName } from '../lib/format.js';
 import { Lines, Avatar, Sheet, Loading, ErrorBox, Field, Bar } from '../ui/kit.js';
 import { navigate } from '../lib/router.js';
@@ -26,6 +27,9 @@ export function Home() {
   const voices = ov.entriesToday.filter((e) => e.kind === 'voice').length;
   const withEntries = objs.filter((o) => o.todayEntries.length);
   const notes = notifications(ov, objs);
+  const ai = analyze(ov, objs);
+  const hot = ai.items.filter((r) => r.sev === 'high');
+  const todayPlan = ai.plan.filter((p) => p.day === isoDay());
   const seen = localStorage.getItem('styna:bell') || '';
   const unseen = notes.some((n) => n.at > seen);
 
@@ -77,6 +81,11 @@ export function Home() {
         <span class="meta ellipsis" style="color:var(--text2)">${firstW ? `${firstW.title} · ${(newW[0].description || '').toLowerCase().slice(0, 40)}` : 'усі заявки закрито'}</span>
       </a>
     </div>
+
+    <a class="card mt8" href="#/assistant" style="display:block;text-decoration:none;color:inherit">
+      <div class="between"><span class="center-row" style="gap:8px"><${Icon} name="sparkle" size=${18} /><span class="row-title">Помічник</span></span><span class="meta" style="color:var(--yellow)">аналіз і звіти</span></div>
+      <p class="txt mt8" style="line-height:1.45">${hot.length ? html`<b style="color:#FF9C82">${nWord(hot.length, ['обʼєкт', 'обʼєкти', 'обʼєктів'])} з високим ризиком.</b> ${hot[0].object.title}: ${hot[0].text}.` : 'Високих ризиків немає.'}${todayPlan.length ? ` Сьогодні: ${todayPlan.slice(0, 2).map((p) => `${p.o.title}, ${p.text.charAt(0).toLowerCase() + p.text.slice(1)}`).join('; ')}${todayPlan.length > 2 ? ` і ще ${todayPlan.length - 2}` : ''}.` : ''}</p>
+    </a>
 
     <div class="desk-only mt24">
       <div class="between"><h2 class="h-sub">Обʼєкти в роботі</h2><a class="meta" href="#/objects" style="color:var(--yellow)">усі обʼєкти</a></div>

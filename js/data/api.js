@@ -6,7 +6,7 @@ import { useEffect, useState, useRef } from '../lib/html.js';
 let backend = demo;
 export async function initBackend() {
   // Демо-посилання клієнта (#/c/demo-…) завжди відкриваються в демо
-  const demoLink = /^#\/(c|p)\/demo-/.test(location.hash);
+  const demoLink = /^#\/(c|p|lead)\/demo-/.test(location.hash);
   if (!IS_DEMO && !demoLink) {
     const { supa } = await import('./supabase-backend.js');
     await supa.init();

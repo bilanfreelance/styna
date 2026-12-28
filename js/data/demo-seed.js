@@ -1,6 +1,7 @@
 // Демо-дані: вигадана компанія «Рівень» (Луцьк). Дати рахуються від сьогодні, щоб демо не старіло.
 import { isoDay, addDays } from '../lib/format.js';
 import { ill } from './illustrations.js';
+import { defaultChecklist } from './domain.js';
 
 let n = 0;
 const id = (p) => `${p}_${(++n).toString(36)}`;
@@ -159,5 +160,45 @@ export function buildDemo() {
     { id: id('rm'), object_id: o7.id, due_on: D(320), text: 'оновити силікон біля ванни' },
   ];
 
-  return { version: 1, company, members, clients, objects, stages, entries, media, changes, payments, receipts, floors, rooms, pins, materials, reports, warranty, reminders, dispatches: [], counters: { warranty: 47 } };
+  // 2.0: чек-листи, акти, дефекти, матеріали, виплати, кошторис, відгук
+  company.lead_token = 'demo-zamir';
+  for (const s of stages) {
+    s.checklist = defaultChecklist(s.name).map((c) => ({ ...c, done: s.status === 'done' }));
+    if (s.status === 'doing') s.checklist.forEach((c, i) => { c.done = i < Math.floor(s.checklist.length * (s.progress || 0) / 100); });
+    s.accepted_at = null; s.accepted_by = ''; s.client_note = '';
+  }
+  for (const s of stages.filter((x) => x.status === 'done' && [o3.id, o7.id, o9.id].includes(x.object_id))) { s.accepted_at = new Date(s.ends_on + 'T18:00:00').toISOString(); s.accepted_by = clients.find((c) => c.id === objects.find((ob) => ob.id === s.object_id).client_id).full_name; }
+  for (const s of stages.filter((x) => x.object_id === o1.id && x.status === 'done').slice(0, 3)) { s.accepted_at = new Date(s.ends_on + 'T19:00:00').toISOString(); s.accepted_by = olena.full_name; }
+  for (const ob of objects) { ob.estimate = []; ob.estimate_note = ''; ob.review = null; ob.lead_note = ''; ob.lead_source = ''; }
+  o1.estimate = [
+    ['Демонтаж плитки й старої стяжки', 64, 'м²', 180], ['Електромонтаж, точка', 86, 'точка', 450], ['Розводка сантехніки, точка', 14, 'точка', 1400],
+    ['Штукатурка стін по маяках', 196, 'м²', 320], ['Стяжка підлоги до 6 см', 64, 'м²', 380], ['Укладання плитки 30×60', 38, 'м²', 950],
+    ['Шпаклювання під фарбування', 196, 'м²', 260], ['Фарбування у два шари', 196, 'м²', 120], ['Ламінат і плінтус', 46, 'м²', 280], ['Монтаж дверей', 5, 'шт', 1600],
+    ['Чорнові матеріали (суміші, ґрунт, профіль)', 1, 'компл.', 161880], ['Вивезення сміття', 4, 'посл.', 1500],
+  ].map(([name, qty, unit, price]) => ({ name, qty, unit, price }));
+  o1.estimate_note = 'Ціни дійсні 14 днів. Чистові матеріали (плитка, ламінат, двері, сантехніка) купує замовник або за окремим рахунком.';
+  o7.review = { rating: 5, text: 'Усе вчасно, кожного дня бачила фото. Через місяць після здачі приїхали й підтягнули змішувач без питань.', public_ok: true, name: 'Марія', at: new Date(D(-40) + 'T12:00:00').toISOString() };
+  o8.lead_note = 'Будинок 120 м², хочемо зрозуміти вартість ремонту під ключ. Зручно в будні після 17:00.'; o8.lead_source = 'form';
+  const defects = [
+    { id: id('de'), object_id: o1.id, title: 'Скол на плитці біля дверей санвузла', room_id: rooms.find((r) => r.object_id === o1.id && r.name === 'Санвузол')?.id || null, stage_id: sid(o1, 'Плитка'), media_id: null, assignee_id: vitaliy.id, due_on: D(2), status: 'open', fixed_at: null, fixed_media_id: null, source: 'crew', created_by_name: igor.full_name, created_at: at(-1, 17) },
+    { id: id('de'), object_id: o1.id, title: 'Нерівний кут у коридорі під шпаклювання', room_id: null, stage_id: null, media_id: null, assignee_id: oksana.id, due_on: D(-1), status: 'open', fixed_at: null, fixed_media_id: null, source: 'client', created_by_name: olena.full_name, created_at: at(-3, 20) },
+    { id: id('de'), object_id: o3.id, title: 'Підтягнути розетку на кухні', room_id: null, stage_id: null, media_id: null, assignee_id: mykola.id, due_on: D(-6), status: 'fixed', fixed_at: at(-5, 15), fixed_media_id: null, source: 'crew', created_by_name: igor.full_name, created_at: at(-8, 10) },
+  ];
+  const material_requests = [
+    { id: id('mr'), object_id: o1.id, author_id: vitaliy.id, author_name: vitaliy.full_name, items: [{ name: 'Клей для плитки Ceresit CM 17', qty: 6, unit: 'мішок' }, { name: 'Хрестики 2 мм', qty: 2, unit: 'уп.' }], needed_by: D(1), status: 'new', comment: '', decided_at: null, created_at: at(0, 9, 40) },
+    { id: id('mr'), object_id: o5.id, author_id: oksana.id, author_name: oksana.full_name, items: [{ name: 'Штукатурка гіпсова Knauf MP 75', qty: 20, unit: 'мішок' }], needed_by: D(-1), status: 'approved', comment: 'Замовив у Епіцентрі', decided_at: at(-2, 12), created_at: at(-2, 9) },
+  ];
+  const stock_items = [
+    { id: id('sk'), object_id: o1.id, name: 'Клей для плитки Ceresit CM 17', unit: 'мішок', delivered: 16, used: 13, note: '', updated_at: at(0, 9) },
+    { id: id('sk'), object_id: o1.id, name: 'Плитка Cersanit Ferrata Grey 30×60', unit: 'м²', delivered: 42, used: 31, note: 'запас 10% на підрізку', updated_at: at(-1, 18) },
+    { id: id('sk'), object_id: o1.id, name: 'Шпаклівка Knauf Rotband Finish', unit: 'мішок', delivered: 12, used: 2, note: '', updated_at: at(-1, 18) },
+    { id: id('sk'), object_id: o1.id, name: 'Ґрунтовка Ceresit CT 17', unit: 'л', delivered: 30, used: 28, note: '', updated_at: at(-2, 17) },
+  ];
+  const payouts = [];
+  const po = (obj, stageName, who, amount, status, daysAgo) => payouts.push({ id: id('po'), object_id: obj.id, stage_id: sid(obj, stageName), member_id: who.id, amount, status, paid_on: status === 'paid' ? D(-daysAgo) : null, note: '', created_at: at(-daysAgo, 18) });
+  po(o1, 'Електрика', mykola, 32000, 'paid', 39); po(o1, 'Сантехніка', serhiy, 21000, 'paid', 32); po(o1, 'Штукатурка стін', oksana, 46000, 'paid', 18);
+  po(o1, 'Стяжка підлоги', vitaliy, 22000, 'planned', 6); po(o1, 'Плитка', vitaliy, 36000, 'planned', 1);
+  po(o2, 'Сантехніка', serhiy, 12000, 'paid', 11);
+
+  return { version: 2, company, members, clients, objects, stages, entries, media, changes, payments, receipts, floors, rooms, pins, materials, reports, warranty, reminders, defects, material_requests, stock_items, payouts, dispatches: [], counters: { warranty: 47 } };
 }

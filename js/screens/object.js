@@ -16,6 +16,8 @@ import { MoneyTab } from './tabs/money.js';
 import { PlanTab } from './tabs/plan.js';
 import { ReceiptsTab } from './tabs/receipts.js';
 import { InfoTab } from './tabs/info.js';
+import { DefectsTab } from './tabs/defects.js';
+import { MaterialsTab } from './tabs/materials.js';
 
 export function ObjectScreen({ id, query = {} }) {
   const s = useSession();
@@ -31,16 +33,20 @@ export function ObjectScreen({ id, query = {} }) {
   const paid = paidSum(b.payments);
   const pending = b.changes.filter((c) => c.status === 'pending').length;
   const cur = currentStage(b.stages);
+  const openDefects = (b.defects || []).filter((d) => d.status === 'open').length;
+  const newReq = (b.material_requests || []).filter((r) => r.status === 'new').length;
 
   const tabs = [
     { id: 'feed', label: 'Стрічка' },
     { id: 'stages', label: `Етапи · ${doneCount(b.stages)} з ${b.stages.length}` },
-    ...(manager ? [{ id: 'changes', label: pending ? `Зміни · ${pending}` : 'Зміни' }, { id: 'money', label: 'Оплати' }] : []),
+    ...(manager ? [{ id: 'changes', label: pending ? `Зміни · ${pending}` : 'Зміни' }, { id: 'money', label: 'Гроші' }] : []),
+    { id: 'defects', label: openDefects ? `Дефекти · ${openDefects}` : 'Дефекти' },
+    { id: 'materials', label: newReq && manager ? `Матеріали · ${newReq}` : 'Матеріали' },
     { id: 'plan', label: 'План' },
     ...(manager ? [{ id: 'receipts', label: 'Чеки' }] : []),
     { id: 'info', label: 'Інфо' },
   ];
-  const Tab = { feed: FeedTab, stages: StagesTab, changes: ChangesTab, money: MoneyTab, plan: PlanTab, receipts: ReceiptsTab, info: InfoTab }[tab] || FeedTab;
+  const Tab = { feed: FeedTab, stages: StagesTab, changes: ChangesTab, money: MoneyTab, plan: PlanTab, receipts: ReceiptsTab, info: InfoTab, defects: DefectsTab, materials: MaterialsTab }[tab] || FeedTab;
 
   return html`<div class="screen">
     <div class="top">
@@ -69,6 +75,11 @@ export function ObjectScreen({ id, query = {} }) {
 
     <${ObjSummary} b=${b} manager=${manager} cur=${cur} />
     </div><div class="obj-main">
+    ${manager && o.status === 'lead' && (o.lead_source === 'form' || o.lead_note) && html`<div class="card" style="margin-bottom:12px;border:1px solid var(--yellow)">
+      <span class="tag yellow">${o.lead_source === 'form' ? 'Заявка з сайту' : 'Заявка'}</span>
+      <p class="txt mt8" style="white-space:pre-wrap;line-height:1.45">${o.lead_note || 'Коментаря немає'}</p>
+      ${b.client?.phone && html`<a class="btn btn-yellow sm mt12" href=${`tel:${b.client.phone.replace(/\s/g, '')}`}><${Icon} name="phone" size=${14} /> Подзвонити ${b.client.full_name.split(' ')[0]}</a>`}
+    </div>`}
     <div class="obj-tabs"><${Chips} items=${tabs} value=${tab} onChange=${setTab} /></div>
     <div class="mt16"><${Tab} b=${b} manager=${manager} me=${s.member} query=${query} /></div>
     </div></div>
@@ -90,6 +101,7 @@ function ObjSummary({ b, manager, cur }) {
     <div class="stack" style="gap:12px">${rows.map(([k, v]) => html`<div class="stack" style="gap:2px"><span class="meta">${k}</span><span style="font-size:14px;line-height:1.4">${v}</span></div>`)}</div>
     <div class="stack mt16" style="gap:8px">
       ${manager ? html`<a class="btn btn-yellow block" href=${`#/o/${o.id}/report`}>Звіт дня для клієнта</a>` : html`<a class="btn btn-yellow block" href=${`#/o/${o.id}/entry`}>Додати фото</a>`}
+      ${manager && html`<a class="btn btn-ghost block" href=${`#/o/${o.id}/estimate`}>Кошторис і PDF</a>`}
       ${manager && o.client_token && html`<a class="btn btn-ghost block" href=${appUrl(`/c/${o.client_token}`)} target="_blank" rel="noopener">Як бачить клієнт</a>`}
       ${o.lat && html`<a class="btn btn-ghost block" href=${mapsLink(o.lat, o.lng, `${o.title}, ${o.city}`)} target="_blank" rel="noopener">Маршрут у Google Maps</a>`}
     </div>

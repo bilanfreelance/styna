@@ -53,6 +53,8 @@ export function ObjectForm({ id }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!f.title.trim()) { toast('Вкажіть адресу обʼєкта'); return; }
+    if (f.start_date && f.due_date && f.due_date < f.start_date) { toast('Дата здачі раніша за старт. Перевірте дати.'); return; }
+    if (f.budget_total !== '' && Number(f.budget_total) < 0) { toast('Кошторис не може бути відʼємним'); return; }
     setBusy(true);
     try {
       const payload = { ...f, area_m2: f.area_m2 === '' ? null : Number(f.area_m2), budget_total: f.budget_total === '' ? 0 : Number(f.budget_total), due_date: f.due_date || null, start_date: f.start_date || null };

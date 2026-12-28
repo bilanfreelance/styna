@@ -41,7 +41,7 @@ export function decisions(ov, objs) {
     }
     for (const c of o.changes.filter((x) => x.status === 'pending')) {
       const days = dayDiff(new Date(), c.created_at);
-      out.push({ id: 'c' + c.id, kind: 'change', dot: '#FFC83D', place: addr(o), what: `${c.title}: +${uah(c.amount)} — клієнт ще не погодив${days > 0 ? ` (${nWord(days, ['день', 'дні', 'днів'])})` : ''}`, btn: 'Нагадати', object: o, ref: c });
+      out.push({ id: 'c' + c.id, kind: 'change', dot: '#FFC83D', place: addr(o), what: `${c.title}: +${uah(c.amount)}, клієнт ще не погодив${days > 0 ? ` (${nWord(days, ['день', 'дні', 'днів'])})` : ''}`, btn: 'Нагадати', object: o, ref: c });
     }
     const st = o.stages.find((s) => s.status === 'doing' && s.hidden_work);
     if (st) {

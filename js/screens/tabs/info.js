@@ -6,8 +6,8 @@ import { CONFIG } from '../../config.js';
 import { addr } from '../../data/derive.js';
 import { Field, Sheet, Avatar } from '../../ui/kit.js';
 import { telegramShare, appUrl, copy, mapsLink, telegramChat } from '../../lib/share.js';
-import { dateLong, dateNum, isoDay, firstName, nWord } from '../../lib/format.js';
-import { warrantyLeft } from '../../data/domain.js';
+import { dateLong, dateNum, isoDay, firstName, nWord, uah } from '../../lib/format.js';
+import { warrantyLeft, stageBlocked } from '../../data/domain.js';
 
 export function InfoTab({ b, manager }) {
   const o = b.object;
@@ -101,15 +101,29 @@ function HandoverSheet({ open, b, onClose }) {
   const [f, setF] = useState({ handed_over_at: isoDay(), warranty_months: o.warranty_months || 24, warranty_scope: o.warranty_scope || '' });
   if (!open) return null;
   const notDone = b.stages.filter((s) => s.status !== 'done');
+  const missing = b.stages.map((s) => ({ s, bl: stageBlocked(s, b.entries) })).filter((x) => x.bl);
+  const unpaid = (b.payments || []).filter((p) => p.status !== 'paid' && !p.retention);
+  const unpaidSum = unpaid.reduce((a, p) => a + Number(p.amount || 0), 0);
+  const pendingCh = (b.changes || []).filter((c) => c.status === 'pending');
+  const openDef = (b.defects || []).filter((d) => d.status === 'open');
   const hiddenCount = b.entries.filter((e) => e.hidden_work).length;
   const go = async () => {
     await mutate(() => api.saveObject({ id: o.id, status: 'warranty', ...f, warranty_months: Number(f.warranty_months) || 24 }), 'Обʼєкт здано, паспорт відкрито');
     for (const s of notDone) await api.saveStage({ ...s, status: 'done', progress: 100 });
+    // Сервісний огляд через рік: привід приїхати, перевірити й отримати рекомендацію
+    if (!(b.reminders || []).length) {
+      const d = new Date(f.handed_over_at || isoDay()); d.setFullYear(d.getFullYear() + 1);
+      await api.saveReminder({ object_id: o.id, due_on: isoDay(d), text: 'зробити безкоштовний сервісний огляд: шви, силікон, змішувачі, двері' });
+    }
     onClose();
   };
   return html`<${Sheet} open=${open} onClose=${onClose} title="Здати обʼєкт">
     <div class="stack g12">
-      ${notDone.length > 0 && html`<div class="note-alert"><b>Не закрито ${notDone.length} етап(и)</b><p class="txt mt4">${notDone.map((s) => s.name).join(', ')}. Їх буде позначено виконаними.</p></div>`}
+      ${missing.length > 0 && html`<div class="note-alert"><b>Бракує фото прихованих робіт</b><p class="txt mt4">${missing.map((x) => `${x.s.name}: ${x.bl.have} з ${x.bl.need}`).join('; ')}. Без них паспорт буде неповним, тому здати обʼєкт поки не можна.</p></div>`}
+      ${unpaid.length > 0 && html`<div class="card"><b>Не сплачено ${uah(unpaidSum)}</b><p class="txt txt2 mt4">${unpaid.map((p) => p.title).join(', ')}. Здати можна, але нагадайте клієнту про оплату.</p></div>`}
+      ${pendingCh.length > 0 && html`<div class="card"><b>Клієнт не відповів на ${nWord(pendingCh.length, ['зміну', 'зміни', 'змін'])}</b><p class="txt txt2 mt4">${pendingCh.map((c) => c.title).join(', ')}.</p></div>`}
+      ${openDef.length > 0 && html`<div class="card"><b>Відкрито ${nWord(openDef.length, ['дефект', 'дефекти', 'дефектів'])}</b><p class="txt txt2 mt4">${openDef.map((d) => d.title).join(', ')}. Краще виправити до здачі, інакше клієнт побачить їх у доробках.</p></div>`}
+      ${notDone.length > 0 && html`<div class="note-alert"><b>Не закрито ${nWord(notDone.length, ['етап', 'етапи', 'етапів'])}</b><p class="txt mt4">${notDone.map((s) => s.name).join(', ')}. Їх буде позначено виконаними.</p></div>`}
       <p class="txt txt2">У паспорт підуть ${nWord(hiddenCount, ['запис', 'записи', 'записів'])} про приховані роботи, план з мітками й ${nWord(b.materials.length, ['матеріал', 'матеріали', 'матеріалів'])}.</p>
       <${Field} label="Дата здачі"><input class="input" type="date" value=${f.handed_over_at} onInput=${(e) => setF({ ...f, handed_over_at: e.target.value })} /><//>
       <div class="form-grid" style="grid-template-columns:120px 1fr">
@@ -117,7 +131,7 @@ function HandoverSheet({ open, b, onClose }) {
         <${Field} label="Що покриває"><input class="input" value=${f.warranty_scope} onInput=${(e) => setF({ ...f, warranty_scope: e.target.value })} /><//>
       </div>
       <p class="help">Якщо строк гарантії не записано в договорі, за законом він становить 2 роки від приймання робіт.</p>
-      <button class="btn btn-yellow block" onClick=${go}>Здати й відкрити паспорт</button>
+      <button class="btn btn-yellow block" onClick=${go} disabled=${missing.length > 0}>${missing.length ? 'Спочатку додайте фото прихованих робіт' : 'Здати й відкрити паспорт'}</button>
     </div>
   <//>`;
 }

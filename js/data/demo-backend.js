@@ -13,8 +13,20 @@ const now = () => new Date().toISOString();
 function load() {
   if (db) return db;
   try { db = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { db = null; }
-  if (!db || db.version !== 1) { db = buildDemo(); save(); }
+  if (!db || db.version !== 2) { db = buildDemo(); save(); }
+  if (upgrade(db)) save();
   return db;
+}
+// Дані з версії 1.0 доповнюються новими полями без втрати того, що вже внесено
+const NEW_TABLES = ['defects', 'material_requests', 'stock_items', 'payouts'];
+function upgrade(d) {
+  let changed = false;
+  for (const t of NEW_TABLES) if (!Array.isArray(d[t])) { d[t] = []; changed = true; }
+  for (const s of d.stages) if (!Array.isArray(s.checklist)) { s.checklist = []; s.accepted_at = s.accepted_at || null; s.accepted_by = ''; s.client_note = ''; changed = true; }
+  for (const o of d.objects) if (!('estimate' in o)) { o.estimate = []; o.estimate_note = ''; o.review = o.review || null; o.lead_note = ''; o.lead_source = ''; changed = true; }
+  if (!d.company.lead_token) { d.company.lead_token = 'demo-zamir'; changed = true; }
+  if (d.version !== 2) { d.version = 2; changed = true; }
+  return changed;
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
@@ -68,7 +80,7 @@ function bundleFor(o, { money = true } = {}) {
   entries.forEach((e) => e.media_ids.forEach((x) => mediaIds.add(x)));
   const media = Object.fromEntries(db.media.filter((m) => m.object_id === o.id).map((m) => [m.id, m]));
   return clone({
-    object: money ? o : { ...o, budget_total: null },
+    object: money ? o : { ...o, budget_total: null, estimate: [], estimate_note: '' },
     company: db.company,
     client: db.clients.find((c) => c.id === o.client_id) || null,
     foreman: db.members.find((m) => m.id === o.foreman_id) || null,
@@ -86,6 +98,10 @@ function bundleFor(o, { money = true } = {}) {
     warranty: by(db.warranty, 'object_id', o.id).sort((a, b) => b.created_at.localeCompare(a.created_at)),
     reminders: by(db.reminders, 'object_id', o.id).sort((a, b) => a.due_on.localeCompare(b.due_on)),
     dispatches: by(db.dispatches, 'object_id', o.id).sort((a, b) => b.sent_at.localeCompare(a.sent_at)),
+    defects: by(db.defects, 'object_id', o.id).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    material_requests: by(db.material_requests, 'object_id', o.id).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    stock_items: by(db.stock_items, 'object_id', o.id),
+    payouts: money ? by(db.payouts, 'object_id', o.id) : [],
   });
 }
 
@@ -117,7 +133,7 @@ export const demo = {
       me: requireMe().member,
       members: db.members,
       clients: db.clients,
-      objects: money ? objs : objs.map((o) => ({ ...o, budget_total: null })),
+      objects: money ? objs : objs.map((o) => ({ ...o, budget_total: null, estimate: [], estimate_note: '' })),
       stages: db.stages.filter((s) => ids.has(s.object_id)),
       changes: money ? db.changes.filter((c) => ids.has(c.object_id)) : [],
       payments: money ? db.payments.filter((p) => ids.has(p.object_id)) : [],
@@ -126,6 +142,14 @@ export const demo = {
       hiddenEntries: db.entries.filter((e) => ids.has(e.object_id) && e.hidden_work).map((e) => ({ object_id: e.object_id, stage_id: e.stage_id, hidden_work: true, media_ids: e.media_ids })),
       reportsToday: db.reports.filter((r) => ids.has(r.object_id) && r.date === today),
       dispatches: db.dispatches.filter((d) => ids.has(d.object_id)),
+      // Для помічника: записи за 45 днів, звіти за 14 днів, чеки, сервісні нагадування
+      entriesRecent: db.entries.filter((e) => ids.has(e.object_id) && e.created_at >= new Date(Date.now() - 45 * 86400000).toISOString()).map((e) => ({ id: e.id, object_id: e.object_id, kind: e.kind, photos: e.media_ids.length, stage_id: e.stage_id, author_id: e.author_id, created_at: e.created_at, hidden_work: e.hidden_work, room_id: e.room_id, text: e.text })),
+      reportsRecent: db.reports.filter((r) => ids.has(r.object_id) && r.date >= isoDay(new Date(Date.now() - 14 * 86400000))),
+      receipts: money ? db.receipts.filter((r) => ids.has(r.object_id)).map((r) => ({ id: r.id, object_id: r.object_id, shop: r.shop, total: r.total, purchased_on: r.purchased_on, paid_by: r.paid_by, items: r.items })) : [],
+      reminders: db.reminders.filter((r) => ids.has(r.object_id)),
+      defects: db.defects.filter((r) => ids.has(r.object_id)),
+      material_requests: db.material_requests.filter((r) => ids.has(r.object_id)),
+      payouts: money ? db.payouts.filter((r) => ids.has(r.object_id)) : [],
     });
   },
 
@@ -145,14 +169,17 @@ export const demo = {
       if (clientId) Object.assign(db.clients.find((c) => c.id === clientId) || {}, cl);
       else { clientId = uid('c'); db.clients.push({ id: clientId, company_id: db.company.id, email: '', ...cl }); }
     }
+    delete rest.estimate; delete rest.estimate_note; delete rest.review;
     if (rest.id) {
       const o = db.objects.find((x) => x.id === rest.id);
       Object.assign(o, rest, clientId !== undefined ? { client_id: clientId } : {});
       save(); return clone(o);
     }
-    const o = { id: uid('o'), company_id: db.company.id, city: db.company.city, warranty_months: 24, warranty_scope: 'усі виконані роботи', public_on_map: false, worker_ids: [], handed_over_at: null, client_token: uid('t').replace('t_', ''), created_at: now(), status: 'lead', ...rest, client_id: clientId };
+    const o = { id: uid('o'), company_id: db.company.id, city: db.company.city, warranty_months: 24, warranty_scope: 'усі виконані роботи', public_on_map: false, worker_ids: [], handed_over_at: null, client_token: uid('t').replace('t_', ''), created_at: now(), status: 'lead', estimate: [], estimate_note: '', review: null, lead_note: '', lead_source: '', ...rest, client_id: clientId };
     db.objects.push(o);
-    buildStages(o.start_date).forEach((s) => db.stages.push({ id: uid('s'), object_id: o.id, ...s }));
+    const st = buildStages(o.start_date, o.due_date, o.kind);
+    st.forEach((s) => db.stages.push({ id: uid('s'), object_id: o.id, checklist: [], accepted_at: null, accepted_by: '', client_note: '', ...s }));
+    if (!o.due_date && o.start_date) o.due_date = st[st.length - 1].ends_on;
     const f = { id: uid('f'), object_id: o.id, name: o.kind === 'Будинок' ? '1 поверх' : 'Квартира', position: 1, plan_media_id: null };
     db.floors.push(f);
     ['Кухня', 'Санвузол', 'Кімната', 'Коридор'].forEach((name, i) => db.rooms.push({ id: uid('r'), object_id: o.id, floor_id: f.id, name, position: i + 1 }));
@@ -160,7 +187,7 @@ export const demo = {
   },
   async deleteObject(id) {
     load();
-    for (const t of ['stages', 'entries', 'changes', 'payments', 'receipts', 'floors', 'rooms', 'pins', 'materials', 'reports', 'warranty', 'reminders', 'dispatches', 'media']) db[t] = db[t].filter((r) => r.object_id !== id);
+    for (const t of ['stages', 'entries', 'changes', 'payments', 'receipts', 'floors', 'rooms', 'pins', 'materials', 'reports', 'warranty', 'reminders', 'dispatches', 'media', ...NEW_TABLES]) db[t] = db[t].filter((r) => r.object_id !== id);
     db.objects = db.objects.filter((o) => o.id !== id); save();
   },
 
@@ -169,6 +196,13 @@ export const demo = {
     load();
     if (s.id) Object.assign(db.stages.find((x) => x.id === s.id), s);
     else { const pos = Math.max(0, ...by(db.stages, 'object_id', s.object_id).map((x) => x.position)) + 1; db.stages.push({ id: uid('s'), position: pos, status: 'todo', progress: 0, hidden_work: false, required_photos: 0, ...s }); }
+    save();
+  },
+  async saveChecklist(stageId, checklist) { load(); const s = db.stages.find((x) => x.id === stageId); if (!s || s.status === 'done') throw new Error('Етап уже закрито'); s.checklist = checklist; save(); },
+  async addTemplateStages(objectId) {
+    load(); const o = db.objects.find((x) => x.id === objectId);
+    if (by(db.stages, 'object_id', objectId).length) throw new Error('Етапи вже є');
+    buildStages(o.start_date, o.due_date, o.kind).forEach((s) => db.stages.push({ id: uid('s'), object_id: o.id, checklist: [], accepted_at: null, accepted_by: '', client_note: '', ...s }));
     save();
   },
   async deleteStage(id) { load(); db.stages = db.stages.filter((s) => s.id !== id); save(); },
@@ -184,6 +218,27 @@ export const demo = {
   },
   async updateEntry(id, patch) { load(); Object.assign(db.entries.find((e) => e.id === id), patch); save(); },
   async deleteEntry(id) { load(); db.entries = db.entries.filter((e) => e.id !== id); db.pins.forEach((p) => { if (p.entry_id === id) p.entry_id = null; }); save(); },
+
+  // ── дефекти, заявки на матеріали, облік матеріалів, виплати ──
+  async saveRow(table, { file, fixFile, ...row }) {
+    load(); if (!NEW_TABLES.includes(table)) throw new Error('Невідома таблиця');
+    const { member } = requireMe();
+    if (table === 'payouts' || (table === 'material_requests' && row.id && row.status)) { if (!canMoney()) throw new Error('Немає прав на цю дію'); }
+    if (file) [row.media_id] = await storeFiles(row.object_id || db[table].find((x) => x.id === row.id)?.object_id, [file]);
+    if (fixFile) [row.fixed_media_id] = await storeFiles(row.object_id || db[table].find((x) => x.id === row.id)?.object_id, [fixFile]);
+    if (row.id) { const x = db[table].find((r) => r.id === row.id); Object.assign(x, row, table === 'stock_items' ? { updated_at: now() } : {}); save(); return clone(x); }
+    const base = { id: uid(table.slice(0, 2)), created_at: now() };
+    if (table === 'defects') Object.assign(base, { status: 'open', source: 'crew', created_by_name: member.full_name, assignee_id: null, due_on: null, fixed_at: null, media_id: null, fixed_media_id: null, room_id: null, stage_id: null });
+    if (table === 'material_requests') Object.assign(base, { status: 'new', author_id: member.id, author_name: member.full_name, comment: '', decided_at: null, needed_by: null, items: [] });
+    if (table === 'stock_items') Object.assign(base, { unit: 'шт', delivered: 0, used: 0, note: '', updated_at: now() });
+    if (table === 'payouts') Object.assign(base, { status: 'planned', paid_on: null, note: '', amount: 0 });
+    const r = { ...base, ...row }; db[table].push(r); save(); return clone(r);
+  },
+  async deleteRow(table, id) { load(); if (!NEW_TABLES.includes(table)) throw new Error('Невідома таблиця'); db[table] = db[table].filter((r) => r.id !== id); save(); },
+  async saveEstimate(objectId, estimate, note = '') {
+    load(); if (!canMoney()) throw new Error('Немає прав на цю дію');
+    const o = db.objects.find((x) => x.id === objectId); o.estimate = estimate; o.estimate_note = note; save();
+  },
 
   // ── зміни ──
   async addChange(c) {
@@ -268,7 +323,8 @@ export const demo = {
     b.entries = b.entries.filter((e) => e.in_passport || e.hidden_work || b.reports.some((r) => r.status === 'sent' && r.media_ids?.some((m) => e.media_ids.includes(m))));
     b.reports = b.reports.filter((r) => r.status === 'sent');
     b.receipts = b.receipts.filter((r) => r.paid_by === 'client');
-    delete b.dispatches;
+    delete b.dispatches; delete b.payouts; delete b.material_requests; delete b.stock_items;
+    b.estimate = o.estimate || []; b.estimate_note = o.estimate_note || '';
     b.workers = b.workers.map((w) => ({ id: w.id, full_name: w.full_name, trade: w.trade }));
     return b;
   },
@@ -280,6 +336,31 @@ export const demo = {
     const cl = db.clients.find((x) => x.id === o.client_id);
     Object.assign(c, { status: decision === 'approve' ? 'approved' : 'rejected', decided_at: now(), decided_by: cl?.full_name || 'Клієнт', client_comment: comment });
     save();
+  },
+  async clientAcceptStage(token, stageId, note = '') {
+    load();
+    const o = db.objects.find((x) => x.client_token === token);
+    const s = db.stages.find((x) => x.id === stageId && x.object_id === o?.id);
+    if (!s || s.status !== 'done' || s.accepted_at) throw new Error('Цей етап ще не закрито або вже прийнято');
+    const cl = db.clients.find((x) => x.id === o.client_id);
+    Object.assign(s, { accepted_at: now(), accepted_by: cl?.full_name || 'Клієнт', client_note: (note || '').slice(0, 1000) }); save();
+  },
+  async clientReportDefect(token, title, stageId = null) {
+    load();
+    const o = db.objects.find((x) => x.client_token === token);
+    if (!o) throw new Error('Посилання недійсне');
+    if (!(title || '').trim()) throw new Error('Опишіть, що не так');
+    const cl = db.clients.find((x) => x.id === o.client_id);
+    db.defects.push({ id: uid('de'), object_id: o.id, title: title.slice(0, 500), room_id: null, stage_id: stageId, media_id: null, assignee_id: null, due_on: null, status: 'open', fixed_at: null, fixed_media_id: null, source: 'client', created_by_name: cl?.full_name || 'Клієнт', created_at: now() });
+    save();
+  },
+  async clientReview(token, rating, text, publicOk) {
+    load();
+    const o = db.objects.find((x) => x.client_token === token);
+    if (!o) throw new Error('Посилання недійсне');
+    if (!['handed_over', 'warranty'].includes(o.status)) throw new Error('Відгук можна залишити після здачі робіт');
+    const cl = db.clients.find((x) => x.id === o.client_id);
+    o.review = { rating, text: (text || '').slice(0, 2000), public_ok: !!publicOk, name: (cl?.full_name || 'Клієнт').split(' ')[0], at: now() }; save();
   },
   async clientUndo(token, changeId) {
     load();
@@ -314,12 +395,22 @@ export const demo = {
   // ── публічна мапа для сайту ──
   async publicObjects() {
     load();
-    return clone(db.objects.filter((o) => o.public_on_map && ['handed_over', 'warranty'].includes(o.status)).map((o) => {
+    return clone(db.objects.filter((o) => (o.public_on_map || o.review?.public_ok) && ['handed_over', 'warranty'].includes(o.status)).map((o) => {
       const es = by(db.entries, 'object_id', o.id).sort((a, b) => a.created_at.localeCompare(b.created_at));
       const first = es.find((e) => e.media_ids.length), last = [...es].reverse().find((e) => e.in_passport && e.media_ids.length);
       const m = (id) => db.media.find((x) => x.id === id) || null;
-      return { id: o.id, district: o.district, city: o.city, kind: o.kind, area_m2: o.area_m2, finished_on: o.handed_over_at, lat: Math.round(o.lat * 200) / 200, lng: Math.round(o.lng * 200) / 200, before: m(first?.media_ids[0]), after: m(last?.media_ids[0]) };
+      return { id: o.id, district: o.district, city: o.city, kind: o.kind, area_m2: o.area_m2, finished_on: o.handed_over_at, lat: Math.round(o.lat * 200) / 200, lng: Math.round(o.lng * 200) / 200, before: m(first?.media_ids[0]), after: m(last?.media_ids[0]), review: o.review?.public_ok ? { rating: o.review.rating, text: o.review.text, name: o.review.name, at: o.review.at } : null };
     }));
   },
   async publicCompany() { load(); return clone(db.company); },
+  async leadCompany(token) { load(); return token === db.company.lead_token ? clone({ name: db.company.name, city: db.company.city, phone: db.company.phone, about: db.company.about }) : null; },
+  async submitLead(token, { name, phone, address, kind, note, lat, lng }) {
+    load();
+    if (token !== db.company.lead_token) throw new Error('Форма недійсна');
+    if (!name?.trim() || !phone?.trim() || !address?.trim()) throw new Error('Вкажіть імʼя, телефон і адресу');
+    const c = { id: uid('c'), company_id: db.company.id, full_name: name.trim().slice(0, 120), phone: phone.trim().slice(0, 40), email: '', telegram_username: '', created_at: now() };
+    db.clients.push(c);
+    db.objects.push({ id: uid('o'), company_id: db.company.id, title: address.trim().slice(0, 200), apartment: '', city: db.company.city, district: '', lat: lat ?? null, lng: lng ?? null, kind: kind || 'Квартира', area_m2: null, status: 'lead', start_date: null, due_date: null, handed_over_at: null, warranty_months: 24, warranty_scope: 'усі виконані роботи', client_id: c.id, foreman_id: null, worker_ids: [], public_on_map: false, client_token: uid('t').replace('t_', ''), budget_total: 0, estimate: [], estimate_note: '', review: null, lead_note: (note || '').slice(0, 2000), lead_source: 'form', created_at: now() });
+    save();
+  },
 };

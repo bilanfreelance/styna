@@ -9,7 +9,7 @@ import { copy } from '../lib/share.js';
 import { navigate } from '../lib/router.js';
 import { ROLES } from '../data/domain.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '2.0.0';
 
 export function Settings() {
   const s = useSession();
@@ -19,13 +19,16 @@ export function Settings() {
   const c = co || ov.company;
   const owner = s.member.role === 'owner';
   const base = location.href.split('#')[0].replace(/index\.html$/, '');
-  const embed = `<iframe src="${base}public-map.html?c=${ov.company.id}" style="width:100%;height:560px;border:0;border-radius:24px" loading="lazy" title="Наші обʼєкти"></iframe>`;
+  const leadUrl = ov.company.lead_token ? `${base}#/lead/${ov.company.lead_token}` : '';
+  const leadEmbed = leadUrl ? `<iframe src="${leadUrl}" style="width:100%;height:760px;border:0;border-radius:24px" loading="lazy" title="Заявка на замір"></iframe>` : '';
+  const embed = `<iframe src="${base}public-map.html?c=${ov.company.id}${ov.company.lead_token ? `&l=${ov.company.lead_token}` : ''}" style="width:100%;height:560px;border:0;border-radius:24px" loading="lazy" title="Наші обʼєкти"></iframe>`;
   const saveCo = () => mutate(() => api.updateCompany({ name: c.name, city: c.city, phone: c.phone, telegram_username: (c.telegram_username || '').replace(/^@/, ''), about: c.about, public_map: c.public_map }), 'Збережено');
 
   return html`<div class="screen">
     <${Top} title="Налаштування" backTo="/" />
     <div class="card mt16 center-row"><${Avatar} name=${s.member.full_name} /><div class="grow stack" style="gap:2px"><span class="row-title">${s.member.full_name}</span><span class="meta">${ROLES[s.member.role].label} · ${s.member.email || s.user?.email || ''}</span></div></div>
 
+    ${s.member.role !== 'worker' && html`<div class="grid2 mt8 mob-only"><a class="list-row" href="#/team"><span class="row-title grow">Команда</span></a><a class="list-row" href="#/warranty"><span class="row-title grow">Гарантія</span></a></div>`}
     ${IS_DEMO && html`<div class="card mt8">
       <span class="h-sub">Демо: подивитися як</span>
       <p class="help mt4">Дані вигадані й зберігаються лише в цьому браузері.</p>
@@ -41,7 +44,8 @@ export function Settings() {
       <div class="form-grid"><${Field} label="Телефон для клієнтів"><input class="input" value=${c.phone} onInput=${(e) => setCo({ ...c, phone: e.target.value })} /><//><${Field} label="Telegram компанії"><input class="input" value=${c.telegram_username} onInput=${(e) => setCo({ ...c, telegram_username: e.target.value })} placeholder="@username" /><//></div>
       <${Field} label="Чим займаєтесь (для сторінки клієнта)"><input class="input" value=${c.about} onInput=${(e) => setCo({ ...c, about: e.target.value })} placeholder="ремонти квартир і будинків" /><//>
       <${Toggle} checked=${c.public_map} onChange=${(v) => setCo({ ...c, public_map: v })} label="Публічна мапа виконаних обʼєктів" help="Для сайту компанії: район, тип, площа й фото до/після. Без адрес і імен." />
-      ${c.public_map && html`<div class="field"><span>Код для вставки на сайт</span><div class="code">${embed}</div><div class="row-btns"><button class="btn btn-dark sm" onClick=${async () => { await copy(embed); toast('Код скопійовано'); }}><${Icon} name="copy" size=${14} /> Копіювати код</button><a class="btn btn-ghost sm" href=${`public-map.html?c=${ov.company.id}${IS_DEMO ? '&demo=1' : ''}`} target="_blank" rel="noopener">Подивитися</a></div><span class="help">У кожному обʼєкті ввімкніть «Показати на мапі виконаних робіт».</span></div>`}
+      ${c.public_map && html`<div class="field"><span>Код для вставки на сайт</span><div class="code">${embed}</div><div class="row-btns"><button class="btn btn-dark sm" onClick=${async () => { await copy(embed); toast('Код скопійовано'); }}><${Icon} name="copy" size=${14} /> Копіювати код</button><a class="btn btn-ghost sm" href=${`public-map.html?c=${ov.company.id}${IS_DEMO ? '&demo=1' : ''}`} target="_blank" rel="noopener">Подивитися</a></div><span class="help">На мапі зʼявляються здані обʼєкти, де ввімкнено «Показати на мапі виконаних робіт» або клієнт сам дав згоду у відгуку. Відгуки з оцінкою показуються під фото.</span></div>`}
+      ${leadUrl && html`<div class="field"><span>Форма заявки на замір</span><p class="help">Поставте посилання на сайт, в Instagram чи Google-картку. Заявка одразу стає обʼєктом зі статусом «Замір» і міткою на мапі.</p><div class="code">${leadUrl}</div><div class="row-btns"><button class="btn btn-dark sm" onClick=${async () => { await copy(leadUrl); toast('Посилання скопійовано'); }}><${Icon} name="copy" size=${14} /> Посилання</button><button class="btn btn-dark sm" onClick=${async () => { await copy(leadEmbed); toast('Код скопійовано'); }}><${Icon} name="copy" size=${14} /> Код для сайту</button><a class="btn btn-ghost sm" href=${`#/lead/${ov.company.lead_token}`}>Подивитися</a></div></div>`}
       <button class="btn btn-yellow block" onClick=${saveCo}>Зберегти</button>
     </div>`}
 

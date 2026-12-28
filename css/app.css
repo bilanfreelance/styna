@@ -334,3 +334,56 @@ h1,h2,h3,p{margin:0}
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition:none!important}
   .map-pin .ping{display:none}
 }
+
+/* ── 2.0: помічник, графіки, кошторис, документи ── */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3)}
+.money-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2) var(--s3)}
+.money-grid>div{display:flex;flex-direction:column;gap:2px}
+.money-grid b{font-size:15px;font-weight:700;letter-spacing:-.02em}
+@media (min-width:600px){.money-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.cash-bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3);align-items:end;background:var(--card);border-radius:var(--r-l);padding:var(--s4)}
+.cash-col{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.cash-bar{width:100%;max-width:56px;height:120px;background:var(--chip);border-radius:var(--r-s);display:flex;align-items:flex-end;overflow:hidden}
+.cash-bar>i{display:block;width:100%;background:var(--yellow);border-radius:var(--r-s);min-height:2px}
+.gantt{display:flex;flex-direction:column;gap:6px;overflow-x:auto}
+.gantt-row{display:grid;grid-template-columns:120px minmax(480px,1fr);gap:var(--s3);align-items:center;text-decoration:none;color:inherit}
+.gantt-name{font-size:13px;font-weight:600}
+.gantt-track{position:relative;height:34px;background:var(--card);border-radius:var(--r-s)}
+.gantt-today{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--yellow);z-index:2}
+.gantt-bar{position:absolute;top:5px;height:24px;border-radius:8px;background:var(--line2);font-size:11px;font-weight:600;display:flex;align-items:center;padding:0 6px;overflow:hidden;white-space:nowrap}
+.gantt-bar span{overflow:hidden;text-overflow:ellipsis}
+.gantt-bar.doing{background:var(--yellow);color:var(--black)}
+.gantt-bar.done{background:#4A4D52;color:var(--text2)}
+.gantt-bar.late{background:var(--alert);color:var(--black)}
+.report-text{white-space:pre-wrap;font-family:var(--font);font-size:13px;line-height:1.5;background:var(--card);border-radius:var(--r-l);padding:var(--s4);margin:0;color:var(--text3);max-height:520px;overflow:auto}
+.check-row{display:flex;align-items:flex-start;gap:var(--s3);padding:10px 0;border-top:1px solid var(--line);text-align:left;width:100%}
+.check-row:first-child{border-top:0}
+.check-box{flex:0 0 22px;height:22px;border-radius:7px;border:2px solid var(--line2);display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--black)}
+.check-box.on{background:var(--yellow);border-color:var(--yellow)}
+.light .check-row{border-top-color:var(--concrete)}
+.light .check-box{border-color:var(--l-line)}
+.stars{display:flex;gap:6px}
+.stars button{font-size:30px;line-height:1;color:#C9C8C3}
+.stars button.on{color:#E0A400}
+.est-table{width:100%;border-collapse:collapse;font-size:13px}
+.est-table th{text-align:left;font-weight:600;color:var(--grey);font-size:12px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.est-table td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.est-table td.n,.est-table th.n{text-align:right;white-space:nowrap}
+.est-table input,.est-table select{width:100%;background:var(--chip);border:0;border-radius:8px;padding:8px;color:inherit}
+.doc-page{background:#fff;color:#111;border-radius:var(--r-l);padding:32px;max-width:860px;margin:0 auto}
+.doc-page h1{font-size:28px;letter-spacing:-.03em;margin:0}
+.doc-page .est-table th{color:#666;border-bottom-color:#ddd}
+.doc-page .est-table td{border-bottom-color:#eee}
+.doc-page .muted{color:#666}
+.doc-head{display:flex;justify-content:space-between;gap:24px;align-items:flex-start;border-bottom:3px solid #111;padding-bottom:16px}
+.doc-total{display:flex;justify-content:flex-end;gap:24px;font-size:18px;font-weight:800;margin-top:16px}
+.doc-sign{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:40px;font-size:13px}
+.doc-sign div{border-top:1px solid #999;padding-top:6px;color:#555}
+.no-print{}
+@media print{
+  body,body.light{background:#fff!important}
+  .no-print,.nav,.demo-bar,.top,.toast{display:none!important}
+  .app,.screen{padding:0!important;margin:0!important;max-width:none!important}
+  .doc-page{border-radius:0;padding:0;max-width:none}
+  @page{size:A4;margin:16mm}
+}
