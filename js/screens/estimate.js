@@ -58,15 +58,15 @@ export function EstimateScreen({ id }) {
     </div>
     ${view === 'edit' && html`<div class="mt16">
       ${lines.length === 0 && html`<div class="empty">Кошторис порожній. <button class="meta" style="color:var(--yellow)" onClick=${fromTemplate}>Почати з шаблону «${o.kind}»</button>${o.area_m2 ? `, площа ${o.area_m2} м² підставиться сама` : ''}.</div>`}
-      ${lines.length > 0 && html`<div style="overflow-x:auto"><table class="est-table">
+      ${lines.length > 0 && html`<div style="overflow-x:auto"><table class="est-table est-edit">
         <thead><tr><th style="min-width:200px">Робота чи матеріал</th><th class="n" style="width:80px">К-сть</th><th style="width:96px">Од.</th><th class="n" style="width:100px">Ціна</th><th class="n" style="width:110px">Сума</th><th style="width:76px"></th></tr></thead>
         <tbody>${lines.map((l, i) => html`<tr key=${i}>
-          <td><input value=${l.name} onInput=${(e) => upd(i, 'name', e.target.value)} placeholder="Назва" /></td>
-          <td><input inputmode="decimal" style="text-align:right" value=${l.qty} onInput=${(e) => upd(i, 'qty', e.target.value)} /></td>
-          <td><select value=${l.unit} onChange=${(e) => upd(i, 'unit', e.target.value)}>${[...new Set([...ESTIMATE_UNITS, l.unit])].map((u) => html`<option>${u}</option>`)}</select></td>
-          <td><input inputmode="decimal" style="text-align:right" value=${l.price} onInput=${(e) => upd(i, 'price', e.target.value)} /></td>
-          <td class="n strong">${money(num(l.qty) * num(l.price))}</td>
-          <td class="n"><button class="meta" aria-label="Вище" onClick=${() => move(i, -1)}>↑</button> <button class="meta" aria-label="Нижче" onClick=${() => move(i, 1)}>↓</button> <button class="meta" aria-label="Видалити рядок" onClick=${() => del(i)}>✕</button></td>
+          <td class="c-name"><input value=${l.name} onInput=${(e) => upd(i, 'name', e.target.value)} placeholder="Назва" /></td>
+          <td data-l="К-сть"><input inputmode="decimal" style="text-align:right" value=${l.qty} onInput=${(e) => upd(i, 'qty', e.target.value)} /></td>
+          <td data-l="Одиниця"><select value=${l.unit} onChange=${(e) => upd(i, 'unit', e.target.value)}>${[...new Set([...ESTIMATE_UNITS, l.unit])].map((u) => html`<option>${u}</option>`)}</select></td>
+          <td data-l="Ціна, грн"><input inputmode="decimal" style="text-align:right" value=${l.price} onInput=${(e) => upd(i, 'price', e.target.value)} /></td>
+          <td class="n strong c-sum">${money(num(l.qty) * num(l.price))}</td>
+          <td class="n c-act"><button class="meta" aria-label="Вище" onClick=${() => move(i, -1)}>↑</button> <button class="meta" aria-label="Нижче" onClick=${() => move(i, 1)}>↓</button> <button class="meta" aria-label="Видалити рядок" onClick=${() => del(i)}>✕</button></td>
         </tr>`)}</tbody>
       </table></div>`}
       <button class="btn btn-ghost sm mt12" onClick=${() => add()}><${Icon} name="plus" size=${14} /> Рядок</button>

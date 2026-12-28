@@ -373,6 +373,18 @@ h1,h2,h3,p{margin:0}
 .est-table td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
 .est-table td.n,.est-table th.n{text-align:right;white-space:nowrap}
 .est-table input,.est-table select{width:100%;background:var(--chip);border:0;border-radius:8px;padding:8px;color:inherit}
+@media (max-width:640px){
+.est-edit thead{display:none}
+.est-edit,.est-edit tbody{display:block}
+.est-edit tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.est-edit td{display:block;border:0;padding:0}
+.est-edit td.c-name{grid-column:1/-1}
+.est-edit td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--grey);margin-bottom:4px}
+.est-edit td.c-sum{grid-column:1/3;align-self:center;text-align:left;font-size:15px}
+.est-edit td.c-act{align-self:center}
+.est-edit td.c-act .meta{padding:6px 8px}
+.est-edit input,.est-edit select{font-size:16px;padding:10px}
+}
 .doc-page{background:#fff;color:#111;border-radius:var(--r-l);padding:32px;max-width:860px;margin:0 auto}
 @media (max-width:600px){.doc-page{padding:20px}.doc-head{flex-direction:column;gap:12px}.doc-head>div:last-child{text-align:left!important}}
 .doc-page h1{font-size:28px;letter-spacing:-.03em;margin:0}
