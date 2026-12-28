@@ -73,6 +73,8 @@ function MainTab({ ov, objs, a, weather, money }) {
 
     ${weather.length > 0 && html`<div class="note-alert mt8"><b>Погода і розчини</b>${weather.map((w) => html`<p class="txt mt4"><a href=${`#/o/${w.o.id}`} style="color:inherit">${addr(w.o)}</a>: ${w.text}</p>`)}</div>`}
 
+    ${a.plan.length > 0 && html`<div class="mob-only mt24"><h2 class="h-sub">Сьогодні й завтра</h2><div class="stack mt12">${a.plan.map((p) => html`<a class="list-row" href=${`#/o/${p.o.id}`}><span class="dot" style="background:#FFC83D"></span><span class="grow stack" style="gap:3px"><span class="row-title">${p.text}</span><span class="meta">${p.day === t ? 'сьогодні' : 'завтра'} · ${addr(p.o)}</span></span></a>`)}</div></div>`}
+
     <h2 class="h-sub mt24">Що зробити зараз</h2>
     <div class="stack mt12">
       ${a.items.length === 0 && html`<div class="empty">Ризиків не знайдено: дати, оплати й фото в порядку.</div>`}
@@ -94,8 +96,8 @@ function MainTab({ ov, objs, a, weather, money }) {
         </a>`; })}
     </div>
   </div><div class="dash-side">
-    <div class="dash-side-head"><h1 class="h-section">Сьогодні <span>і завтра</span></h1></div>
-    <div class="stack mt12">
+    <div class="dash-side-head desk-only"><h1 class="h-section">Сьогодні <span>і завтра</span></h1></div>
+    <div class="stack mt12 desk-only">
       ${a.plan.length === 0 && html`<div class="empty">Немає стартів етапів, оплат, замірів чи візитів на ці два дні.</div>`}
       ${[['Сьогодні', today], ['Завтра', tomorrow]].map(([h, rows]) => rows.length > 0 && html`<p class="meta mt8">${h}</p>${rows.map((p) => html`<a class="list-row" href=${`#/o/${p.o.id}`}><span class="dot" style="background:#FFC83D"></span><span class="grow stack" style="gap:3px"><span class="row-title">${p.text}</span><span class="meta">${addr(p.o)}</span></span></a>`)}`)}
     </div>

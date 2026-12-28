@@ -78,6 +78,7 @@ h1,h2,h3,p{margin:0}
 .light .btn-ghost{border-color:var(--l-line);color:var(--black)}
 .btn-dark{background:var(--btn);color:var(--white);font-weight:600}
 .btn-alert{background:var(--alert);color:var(--black)}
+.row{display:flex;align-items:center;gap:var(--s2);min-width:0}
 .row-btns{display:flex;gap:var(--s2)}
 .row-btns>.grow{flex:1}
 
