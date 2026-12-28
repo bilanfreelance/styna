@@ -21,7 +21,7 @@ export function StagesTab({ b, manager }) {
           <span class="grow stack" style="gap:2px">
             <span style=${`font-size:14px;font-weight:600;color:${now ? 'var(--yellow)' : done ? '#fff' : 'var(--grey)'}`}>${s.name}${now && s.progress ? ` · ${s.progress}%` : ''}</span>
             ${s.hidden_work && s.required_photos > 0 && !done && html`<span class="meta" style=${bl ? 'color:var(--alert-text)' : ''}>${bl ? `фото прихованих робіт: ${bl.have} з ${bl.need}` : `фото прихованих робіт є`}</span>`}
-            ${!done && (s.checklist || []).length > 0 && html`<span class="meta">чек-лист: ${s.checklist.length - checklistLeft(s)} з ${s.checklist.length}</span>`}
+            ${now && (s.checklist || []).length > 0 && html`<span class="meta">чек-лист: ${s.checklist.length - checklistLeft(s)} з ${s.checklist.length}</span>`}
             ${done && html`<span class="meta" style=${s.accepted_at ? 'color:var(--yellow)' : ''}>${s.accepted_at ? `прийнято клієнтом ${dateNum(s.accepted_at)}` : 'чекає прийому клієнтом'}</span>`}
           </span>
           <span class="meta" style=${now ? 'color:#fff' : ''}>${range(s.starts_on, s.ends_on)}</span>

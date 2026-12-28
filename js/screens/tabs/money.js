@@ -74,11 +74,12 @@ function Payouts({ b }) {
   const name = (id) => team.find((m) => m.id === id)?.full_name || 'майстер не на обʼєкті';
   const stage = (id) => b.stages.find((s) => s.id === id);
   const due = b.payouts.filter((p) => p.status !== 'paid');
-  const byMember = team.map((m) => ({ m, due: due.filter((p) => p.member_id === m.id).reduce((a, p) => a + Number(p.amount), 0), paid: b.payouts.filter((p) => p.member_id === m.id && p.status === 'paid').reduce((a, p) => a + Number(p.amount), 0) })).filter((x) => x.due || x.paid);
+  const readyOf = (p) => { const s = stage(p.stage_id); return !s || s.status === 'done'; };
+  const byMember = team.map((m) => ({ m, now: due.filter((p) => p.member_id === m.id && readyOf(p)).reduce((a, p) => a + Number(p.amount), 0), due: due.filter((p) => p.member_id === m.id).reduce((a, p) => a + Number(p.amount), 0), paid: b.payouts.filter((p) => p.member_id === m.id && p.status === 'paid').reduce((a, p) => a + Number(p.amount), 0) })).filter((x) => x.due || x.paid);
   return html`
     <div class="between mt24"><h2 class="h-sub">Розрахунок з майстрами</h2><button class="btn btn-ghost sm" onClick=${() => setEdit({ object_id: b.object.id, stage_id: '', member_id: team[0]?.id || '', amount: '', status: 'planned', note: '' })}><${Icon} name="plus" size=${14} /> Виплата</button></div>
     <p class="help mt4">За кожен етап своя сума. Виплата «до сплати» стає доступною, коли етап закрито.</p>
-    ${byMember.length > 0 && html`<div class="desk-grid mt12">${byMember.map((x) => html`<div class="card"><span class="row-title">${x.m.full_name}</span><p class="meta mt4">${x.due ? html`до виплати <b style="color:var(--text)">${uah(x.due)}</b>` : 'усе сплачено'}${x.paid ? ` · сплачено ${uah(x.paid)}` : ''}</p></div>`)}</div>`}
+    ${byMember.length > 0 && html`<div class="desk-grid mt12">${byMember.map((x) => html`<div class="card"><span class="row-title">${x.m.full_name}</span><p class="meta mt4">${x.now ? html`можна платити <b style="color:var(--text)">${uah(x.now)}</b>${x.due > x.now ? ` · ще ${uah(x.due - x.now)} після етапів` : ''}` : x.due ? `${uah(x.due)} після етапів` : `усе сплачено, ${uah(x.paid)}`}${x.paid && x.due ? ` · сплачено ${uah(x.paid)}` : ''}</p></div>`)}</div>`}
     <div class="stack mt12">
       ${b.payouts.length === 0 && html`<div class="empty">Виплат ще немає. Додайте суму за етап, щоб бачити собівартість і маржу.</div>`}
       ${b.payouts.map((p) => { const s = stage(p.stage_id); const ready = !s || s.status === 'done';

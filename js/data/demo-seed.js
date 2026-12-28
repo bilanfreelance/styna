@@ -185,13 +185,13 @@ export function buildDemo() {
     { id: id('de'), object_id: o3.id, title: 'Підтягнути розетку на кухні', room_id: null, stage_id: null, media_id: null, assignee_id: mykola.id, due_on: D(-6), status: 'fixed', fixed_at: at(-5, 15), fixed_media_id: null, source: 'crew', created_by_name: igor.full_name, created_at: at(-8, 10) },
   ];
   const material_requests = [
-    { id: id('mr'), object_id: o1.id, author_id: vitaliy.id, author_name: vitaliy.full_name, items: [{ name: 'Клей для плитки Ceresit CM 17', qty: 6, unit: 'мішок' }, { name: 'Хрестики 2 мм', qty: 2, unit: 'уп.' }], needed_by: D(1), status: 'new', comment: '', decided_at: null, created_at: at(0, 9, 40) },
-    { id: id('mr'), object_id: o5.id, author_id: oksana.id, author_name: oksana.full_name, items: [{ name: 'Штукатурка гіпсова Knauf MP 75', qty: 20, unit: 'мішок' }], needed_by: D(-1), status: 'approved', comment: 'Замовив у Епіцентрі', decided_at: at(-2, 12), created_at: at(-2, 9) },
+    { id: id('mr'), object_id: o1.id, author_id: vitaliy.id, author_name: vitaliy.full_name, items: [{ name: 'Клей для плитки Ceresit CM 17', qty: 6, unit: 'міш.' }, { name: 'Хрестики 2 мм', qty: 2, unit: 'уп.' }], needed_by: D(1), status: 'new', comment: '', decided_at: null, created_at: at(0, 9, 40) },
+    { id: id('mr'), object_id: o5.id, author_id: oksana.id, author_name: oksana.full_name, items: [{ name: 'Штукатурка гіпсова Knauf MP 75', qty: 20, unit: 'міш.' }], needed_by: D(-1), status: 'approved', comment: 'Замовив у Епіцентрі', decided_at: at(-2, 12), created_at: at(-2, 9) },
   ];
   const stock_items = [
-    { id: id('sk'), object_id: o1.id, name: 'Клей для плитки Ceresit CM 17', unit: 'мішок', delivered: 16, used: 13, note: '', updated_at: at(0, 9) },
+    { id: id('sk'), object_id: o1.id, name: 'Клей для плитки Ceresit CM 17', unit: 'міш.', delivered: 16, used: 13, note: '', updated_at: at(0, 9) },
     { id: id('sk'), object_id: o1.id, name: 'Плитка Cersanit Ferrata Grey 30×60', unit: 'м²', delivered: 42, used: 31, note: 'запас 10% на підрізку', updated_at: at(-1, 18) },
-    { id: id('sk'), object_id: o1.id, name: 'Шпаклівка Knauf Rotband Finish', unit: 'мішок', delivered: 12, used: 2, note: '', updated_at: at(-1, 18) },
+    { id: id('sk'), object_id: o1.id, name: 'Шпаклівка Knauf Rotband Finish', unit: 'міш.', delivered: 12, used: 2, note: '', updated_at: at(-1, 18) },
     { id: id('sk'), object_id: o1.id, name: 'Ґрунтовка Ceresit CT 17', unit: 'л', delivered: 30, used: 28, note: '', updated_at: at(-2, 17) },
   ];
   const payouts = [];

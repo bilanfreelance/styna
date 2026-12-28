@@ -15,7 +15,6 @@ export function MaterialsTab({ b, manager }) {
   const [req, setReq] = useState(false);
   const [item, setItem] = useState(null);
   const newCount = b.material_requests.filter((r) => r.status === 'new').length;
-  const low = b.stock_items.filter((s) => s.delivered > 0 && s.delivered - s.used <= s.delivered * 0.1).length;
 
   const shopList = (r) => `Матеріали для ${b.object.title}${r.needed_by ? `, потрібно до ${dateLong(r.needed_by)}` : ''}:\n${r.items.map((i) => `• ${i.name}: ${fmt(i.qty)} ${i.unit}`).join('\n')}`;
   const bought = async (r) => {
@@ -30,8 +29,9 @@ export function MaterialsTab({ b, manager }) {
     }, 'Куплене додано в облік матеріалів');
   };
 
+  const lowOf = (s) => (s.delivered > 0 && num(s.delivered) - num(s.used) <= s.delivered * 0.1 ? 1 : 0);
   return html`
-    <${Chips} sm items=${[{ id: 'req', label: 'Заявки', n: newCount || null }, { id: 'stock', label: 'На обʼєкті', n: low || null }]} value=${sec} onChange=${setSec} />
+    <${Chips} sm items=${[{ id: 'req', label: 'Заявки', n: newCount || null }, { id: 'stock', label: 'На обʼєкті', n: b.stock_items.length || null }]} value=${sec} onChange=${setSec} />
     ${sec === 'req' && html`<div class="mt12">
       <button class="btn btn-yellow block" onClick=${() => setReq(true)}><${Icon} name="list" size=${16} /> ${manager ? 'Скласти список матеріалів' : 'Попросити матеріали'}</button>
       <div class="stack mt12">
@@ -52,17 +52,17 @@ export function MaterialsTab({ b, manager }) {
       </div>
     </div>`}
     ${sec === 'stock' && html`<div class="mt12">
-      <button class="btn btn-yellow block" onClick=${() => setItem({ object_id: b.object.id, name: '', unit: 'мішок', delivered: '', used: 0, note: '' })}><${Icon} name="plus" size=${16} /> Додати матеріал</button>
+      <button class="btn btn-yellow block" onClick=${() => setItem({ object_id: b.object.id, name: '', unit: 'міш.', delivered: '', used: 0, note: '' })}><${Icon} name="plus" size=${16} /> Додати матеріал</button>
       <p class="help mt8">Куплене із заявок додається сюди саме. Відмічайте, скільки використали, щоб бачити, що закінчується.</p>
       <div class="stack mt12">
         ${b.stock_items.length === 0 && html`<${Empty}>Облік порожній.<//>`}
-        ${b.stock_items.map((s) => { const left = num(s.delivered) - num(s.used); const isLow = s.delivered > 0 && left <= s.delivered * 0.1;
+        ${[...b.stock_items].sort((x, y) => lowOf(y) - lowOf(x)).map((s) => { const left = num(s.delivered) - num(s.used); const isLow = s.delivered > 0 && left <= s.delivered * 0.1;
           return html`<div class="card" key=${s.id}>
             <div class="between"><button class="row-title" style="text-align:left" onClick=${() => setItem({ ...s })}>${s.name}</button><span class="strong" style=${isLow ? 'color:#FF7A59' : ''}>${fmt(left)} ${s.unit}</span></div>
             <div class="mt8"><${Bar} pct=${s.delivered ? (left / s.delivered) * 100 : 0} color=${isLow ? '#FF7A59' : undefined} /></div>
             <div class="between mt8"><span class="meta">привезли ${fmt(s.delivered)} · використали ${fmt(s.used)}${s.note ? ` · ${s.note}` : ''}</span>
-              <span class="row" style="gap:6px"><button class="btn btn-ghost sm" aria-label="Використали ще 1" onClick=${() => mutate(() => api.saveRow('stock_items', { id: s.id, used: Math.min(num(s.delivered), num(s.used) + 1) }))}>−1</button>
-              <button class="btn btn-ghost sm" onClick=${() => { const v = prompt(`Скільки використали (${s.unit})? Лишилось ${fmt(left)}.`, ''); if (!v) return; const nu = num(s.used) + num(v); if (nu > num(s.delivered)) { toast(`Лишилось лише ${fmt(left)} ${s.unit}. Якщо привезли ще, змініть «Привезли».`); return; } mutate(() => api.saveRow('stock_items', { id: s.id, used: Math.max(0, nu) }), 'Облік оновлено'); }}>Використали…</button></span></div>
+              <span class="row" style="gap:6px;flex-shrink:0"><button class="btn btn-ghost sm" aria-label="Списати 1" onClick=${() => mutate(() => api.saveRow('stock_items', { id: s.id, used: Math.min(num(s.delivered), num(s.used) + 1) }))}>−1</button>
+              <button class="btn btn-ghost sm" onClick=${() => { const v = prompt(`Скільки використали (${s.unit})? Лишилось ${fmt(left)}.`, ''); if (!v) return; const nu = num(s.used) + num(v); if (nu > num(s.delivered)) { toast(`Лишилось лише ${fmt(left)} ${s.unit}. Якщо привезли ще, змініть «Привезли».`); return; } mutate(() => api.saveRow('stock_items', { id: s.id, used: Math.max(0, nu) }), 'Облік оновлено'); }}>Списати…</button></span></div>
             ${isLow && html`<p class="meta mt8" style="color:var(--alert-text)">Закінчується. ${manager ? 'Варто докупити.' : 'Попросіть прораба докупити.'}</p>`}
           </div>`; })}
       </div>
@@ -72,7 +72,7 @@ export function MaterialsTab({ b, manager }) {
 }
 
 function RequestSheet({ b, onClose }) {
-  const [items, setItems] = useState([{ name: '', qty: '', unit: 'мішок' }]);
+  const [items, setItems] = useState([{ name: '', qty: '', unit: 'міш.' }]);
   const [needed, setNeeded] = useState(isoDay(addDays(new Date(), 1)));
   const [comment, setComment] = useState('');
   const upd = (i, k, v) => setItems(items.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
@@ -82,7 +82,7 @@ function RequestSheet({ b, onClose }) {
     await mutate(() => api.saveRow('material_requests', { object_id: b.object.id, items: valid.map((i) => ({ name: i.name.trim(), qty: num(i.qty), unit: i.unit })), needed_by: needed || null, comment }), 'Заявку надіслано прорабу');
     onClose();
   };
-  const units = ['мішок', 'шт', 'м²', 'м.п.', 'л', 'кг', 'уп.', 'рулон'];
+  const units = ['міш.', 'шт', 'м²', 'м.п.', 'л', 'кг', 'уп.', 'рул.'];
   return html`<${Sheet} open=${true} onClose=${onClose} title="Заявка на матеріали">
     <div class="stack g12">
       ${items.map((it, i) => html`<div class="form-grid" style="grid-template-columns:1fr 72px 92px;align-items:end" key=${i}>

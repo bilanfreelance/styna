@@ -24,6 +24,9 @@ function upgrade(d) {
   for (const t of NEW_TABLES) if (!Array.isArray(d[t])) { d[t] = []; changed = true; }
   for (const s of d.stages) if (!Array.isArray(s.checklist)) { s.checklist = []; s.accepted_at = s.accepted_at || null; s.accepted_by = ''; s.client_note = ''; changed = true; }
   for (const o of d.objects) if (!('estimate' in o)) { o.estimate = []; o.estimate_note = ''; o.review = o.review || null; o.lead_note = ''; o.lead_source = ''; changed = true; }
+  const U = { 'мішок': 'міш.', 'рулон': 'рул.' };
+  for (const x of d.stock_items) if (U[x.unit]) { x.unit = U[x.unit]; changed = true; }
+  for (const r of d.material_requests) for (const i of r.items || []) if (U[i.unit]) { i.unit = U[i.unit]; changed = true; }
   if (!d.company.lead_token) { d.company.lead_token = 'demo-zamir'; changed = true; }
   if (d.version !== 2) { d.version = 2; changed = true; }
   return changed;
