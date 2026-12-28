@@ -120,7 +120,7 @@ export function buildDemo() {
   // Зміни
   const changes = [
     { id: id('ch'), object_id: o1.id, number: 1, title: 'Ще 3 розетки на кухні', description: 'Під посудомийку, духовку й варильну поверхню.', amount: 1800, extra_days: 0, status: 'approved', created_by_name: igor.full_name, created_at: at(-45, 11), decided_at: at(-45, 13), decided_by: olena.full_name, client_comment: '', entry_id: null },
-    { id: id('ch'), object_id: o1.id, number: 2, title: 'Армування тріщини на кухні', description: 'Тріщина 40 см на кухні біля вікна. Армування сіткою: +1 200 грн, плюс 1 день.', amount: 1200, extra_days: 1, status: 'pending', created_by_name: igor.full_name, created_at: at(0, 12, 10), decided_at: null, decided_by: '', client_comment: '', entry_id: eVoice.id },
+    { id: id('ch'), object_id: o1.id, number: 2, title: 'Армування тріщини на кухні', description: 'Тріщина 40 см на кухні біля вікна. Без армування вона зʼявиться знову крізь шпаклівку й фарбу.', amount: 1200, extra_days: 1, status: 'pending', created_by_name: igor.full_name, created_at: at(0, 12, 10), decided_at: null, decided_by: '', client_comment: '', entry_id: eVoice.id },
     { id: id('ch'), object_id: o2.id, number: 1, title: 'Ніша під шампуні в душі', description: 'Ніша 30×60 з плиткою і підсвіткою.', amount: 2600, extra_days: 1, status: 'pending', created_by_name: igor.full_name, created_at: at(-2, 10), decided_at: null, decided_by: '', client_comment: '', entry_id: null },
   ];
 

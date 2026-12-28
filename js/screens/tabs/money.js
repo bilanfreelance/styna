@@ -14,12 +14,14 @@ export function MoneyTab({ b }) {
   const paid = paidSum(b.payments);
   const planned = b.payments.reduce((a, p) => a + Number(p.amount), 0);
   const pct = bud.total ? Math.round((paid / bud.total) * 100) : 0;
+  const nextUnpaid = [...b.payments].filter((p) => p.status !== 'paid' && !p.retention).sort((x, y) => String(x.due_on || '9').localeCompare(String(y.due_on || '9')))[0];
+  const fixDiff = () => mutate(() => api.savePayment({ ...nextUnpaid, amount: Number(nextUnpaid.amount) + (bud.total - planned) }), 'Графік оплат вирівняно');
   const remind = (p) => telegramShare(`${b.client ? firstName(b.client.full_name) + ', добрий день' : 'Добрий день'}! Нагадую про оплату «${p.title}»: ${uah(p.amount)}${p.due_on ? ` до ${dateLong(p.due_on)}` : ''}. Хід робіт і всі оплати:`, appUrl(`/c/${o.client_token}`));
   return html`
     <div class="card">
       <div class="between" style="align-items:flex-end"><div class="stack g4" style="gap:2px"><span class="meta">Оплачено</span><span class="num">${money(paid)} <small>з ${money(bud.total)} грн</small></span></div><span class="tag yellow">${pct}%</span></div>
       <div class="mt12"><${Bar} pct=${pct} /></div>
-      ${Math.abs(planned - bud.total) > 0.5 && html`<p class="help mt8" style="color:var(--alert-text)">Графік оплат (${uah(planned)}) не збігається з сумою кошторису і змін (${uah(bud.total)}).</p>`}
+      ${Math.abs(planned - bud.total) > 0.5 && planned > 0 && html`<p class="help mt8" style="color:var(--alert-text)">Графік оплат (${uah(planned)}) не збігається з сумою кошторису і змін (${uah(bud.total)}).</p>${nextUnpaid && html`<button class="btn btn-ghost sm mt8" onClick=${fixDiff}>${bud.total > planned ? 'Додати' : 'Відняти'} ${uah(Math.abs(bud.total - planned))} ${bud.total > planned ? 'до платежу' : 'від платежу'} «${nextUnpaid.title}»</button>`}`}
     </div>
     <div class="stack mt12">
       ${b.payments.map((p) => { const late = overdue(p); return html`<button class="list-row" key=${p.id} onClick=${() => setOpen(p)}>

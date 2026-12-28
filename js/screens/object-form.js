@@ -12,6 +12,24 @@ export function ObjectForm({ id }) {
   const s = useSession();
   const { data: ov } = useData(() => api.overview(), []);
   const { data: b } = useData(() => (id ? api.objectBundle(id) : Promise.resolve(null)), [id]);
+  const [geo, setGeo] = useState('');
+  const [focus, setFocus] = useState(null);
+  // Пошук координат за адресою (Photon, дані OpenStreetMap). Мітку потім можна поправити дотиком.
+  const findAddress = async () => {
+    setGeo('busy');
+    try {
+      const q = [f.title, f.city || 'Україна'].filter(Boolean).join(', ');
+      const r = await fetch(`https://photon.komoot.io/api/?limit=1&lat=50.75&lon=25.33&q=${encodeURIComponent(q)}`);
+      const j = await r.json();
+      const c = j.features?.[0]?.geometry?.coordinates;
+      if (!c) { toast('Адресу не знайдено. Поставте мітку дотиком на мапі.'); return; }
+      const lat = Math.round(c[1] * 1e6) / 1e6, lng = Math.round(c[0] * 1e6) / 1e6;
+      setF((x) => ({ ...x, lat, lng }));
+      setFocus({ lat, lng, zoom: 16, key: Date.now() });
+      toast('Мітку поставлено. Перевірте, чи це той будинок.');
+    } catch { toast('Пошук адреси зараз недоступний. Поставте мітку дотиком на мапі.'); }
+    finally { setGeo(''); }
+  };
   const [f, setF] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -88,9 +106,10 @@ export function ObjectForm({ id }) {
       <h2 class="h-card mt8">Як дістатися</h2>
       <${Field} label="Підʼїзд, поверх"><input class="input" value=${f.entrance} onInput=${set('entrance')} placeholder="підʼїзд 2, 7 поверх" /><//>
       <${Field} label="Код домофону" help="Не показується клієнту. Майстер отримує його разом з адресою."><input class="input" value=${f.door_code} onInput=${set('door_code')} /><//>
-      <div class="field"><span>Мітка на мапі: торкніться місця будинку</span>
-        <${MapView} height=${280} points=${f.lat ? [{ id: 'x', lat: f.lat, lng: f.lng, color: '#FFC83D', label: f.title || 'Обʼєкт', selected: true }] : []} onPick=${(lat, lng) => setF((x) => ({ ...x, lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 }))} picking=${true} center=${f.lng ? [f.lng, f.lat] : undefined} />
-        <span class="help">${f.lat ? `Мітка: ${f.lat.toFixed(5)}, ${f.lng.toFixed(5)}` : 'Мітку ще не поставлено'}</span>
+      <div class="field"><span>Мітка на мапі</span>
+        <button type="button" class="btn btn-ghost sm" style="align-self:flex-start" onClick=${findAddress} disabled=${geo === 'busy' || !f.title}>${geo === 'busy' ? 'Шукаю…' : 'Знайти за адресою'}</button>
+        <${MapView} focus=${focus} height=${280} points=${f.lat ? [{ id: 'x', lat: f.lat, lng: f.lng, color: '#FFC83D', label: f.title || 'Обʼєкт', selected: true }] : []} onPick=${(lat, lng) => setF((x) => ({ ...x, lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 }))} picking=${true} center=${f.lng ? [f.lng, f.lat] : undefined} />
+        <span class="help">${f.lat ? `Мітка: ${f.lat.toFixed(5)}, ${f.lng.toFixed(5)}` : 'Знайдіть за адресою або торкніться місця будинку на мапі'}</span>
       </div>
       <${Field} label="Нотатки для бригади"><textarea class="textarea" value=${f.notes} onInput=${set('notes')}></textarea><//>
 

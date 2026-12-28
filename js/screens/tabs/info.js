@@ -6,7 +6,7 @@ import { CONFIG } from '../../config.js';
 import { addr } from '../../data/derive.js';
 import { Field, Sheet, Avatar } from '../../ui/kit.js';
 import { telegramShare, appUrl, copy, mapsLink, telegramChat } from '../../lib/share.js';
-import { dateLong, dateNum, isoDay, firstName } from '../../lib/format.js';
+import { dateLong, dateNum, isoDay, firstName, nWord } from '../../lib/format.js';
 import { warrantyLeft } from '../../data/domain.js';
 
 export function InfoTab({ b, manager }) {
@@ -110,7 +110,7 @@ function HandoverSheet({ open, b, onClose }) {
   return html`<${Sheet} open=${open} onClose=${onClose} title="Здати обʼєкт">
     <div class="stack g12">
       ${notDone.length > 0 && html`<div class="note-alert"><b>Не закрито ${notDone.length} етап(и)</b><p class="txt mt4">${notDone.map((s) => s.name).join(', ')}. Їх буде позначено виконаними.</p></div>`}
-      <p class="txt txt2">У паспорт піде ${hiddenCount} записів з прихованими роботами, план з мітками й ${b.materials.length} матеріалів.</p>
+      <p class="txt txt2">У паспорт підуть ${nWord(hiddenCount, ['запис', 'записи', 'записів'])} про приховані роботи, план з мітками й ${nWord(b.materials.length, ['матеріал', 'матеріали', 'матеріалів'])}.</p>
       <${Field} label="Дата здачі"><input class="input" type="date" value=${f.handed_over_at} onInput=${(e) => setF({ ...f, handed_over_at: e.target.value })} /><//>
       <div class="form-grid" style="grid-template-columns:120px 1fr">
         <${Field} label="Гарантія, міс."><input class="input" type="number" min="0" value=${f.warranty_months} onInput=${(e) => setF({ ...f, warranty_months: e.target.value })} /><//>

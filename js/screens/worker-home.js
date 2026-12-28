@@ -4,7 +4,7 @@ import { Icon } from '../lib/icons.js';
 import { api, useData } from '../data/api.js';
 import { enrich, addr } from '../data/derive.js';
 import { Avatar, Bar, Loading, ErrorBox, Empty } from '../ui/kit.js';
-import { weekdayLong, isoDay, dateLong, firstName, when } from '../lib/format.js';
+import { weekdayLong, isoDay, dateLong, firstName, when, nWord } from '../lib/format.js';
 import { mapsLink, telegramChat } from '../lib/share.js';
 
 export function WorkerHome() {
@@ -24,7 +24,7 @@ export function WorkerHome() {
       <${Avatar} name=${me.full_name} href="#/settings" />
     </div>
     <h1 class="mt24" style="font-size:44px;font-weight:800;letter-spacing:-.05em;line-height:1">Привіт, <span style="color:var(--yellow)">${firstName(me.full_name)}</span></h1>
-    <p class="txt txt2 mt8">${myToday.length ? `Сьогодні ви додали ${myToday.length} записів у стрічки.` : 'Фото робіт додавайте одразу: так прораб і клієнт бачать прогрес без дзвінків.'}</p>
+    <p class="txt txt2 mt8">${myToday.length ? `Сьогодні ви додали ${nWord(myToday.length, ['запис', 'записи', 'записів'])}.` : 'Фото робіт додавайте одразу: так прораб і клієнт бачать прогрес без дзвінків.'}</p>
 
     ${mine.length > 0 && html`<div class="between mt24"><h2 class="h-section">Завдання</h2></div>
       <div class="stack mt12">${mine.map((d) => { const o = objs.find((x) => x.id === d.object_id); if (!o) return null; return html`<div class="card" key=${d.id}>

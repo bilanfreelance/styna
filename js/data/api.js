@@ -19,6 +19,9 @@ export const api = new Proxy({}, { get: (_, k) => backend[k] });
 // Шина змін: після запису всі екрани перечитують дані
 const subs = new Set();
 export const bus = { emit() { subs.forEach((f) => f()); }, on(f) { subs.add(f); return () => subs.delete(f); } };
+// Коли людина повертається в застосунок, дані перечитуються: клієнт міг погодити зміну, бригада додати фото
+let lastHidden = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) lastHidden = Date.now(); else if (Date.now() - lastHidden > 15000) bus.emit(); });
 
 // Виклик запису з повідомленням про помилку й оновленням екранів
 export async function mutate(fn, toastOk) {

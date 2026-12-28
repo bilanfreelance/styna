@@ -12,20 +12,21 @@ export function Team() {
   const s = useSession();
   const { data: ov, error } = useData(() => api.overview(), []);
   const [open, setOpen] = useState(null);
+  const mgr = s.member.role !== 'worker';
   if (error && !ov) return html`<${ErrorBox} error=${error} />`;
   if (!ov) return html`<${Loading} />`;
   const groups = ['owner', 'foreman', 'worker'];
   const canEdit = (m) => s.member.role === 'owner' || (s.member.role === 'foreman' && m.role === 'worker');
   return html`<div class="screen">
     <div class="top"><h1 style="font-size:26px;font-weight:800;letter-spacing:-.04em">Команда <span style="color:var(--muted)">${ov.members.length}</span></h1>
-      <button class="icon-btn yellow" aria-label="Додати людину" onClick=${() => setOpen({ full_name: '', email: '', role: 'worker', trade: '', telegram_username: '', phone: '' })}><${Icon} name="plus" stroke=${2.2} /></button></div>
-    <p class="txt txt2 mt8">Людина входить через Google з поштою, яку ви тут вкажете. Майстри бачать лише свої обʼєкти й без грошей.</p>
+      ${mgr && html`<button class="icon-btn yellow" aria-label="Додати людину" onClick=${() => setOpen({ full_name: '', email: '', role: 'worker', trade: '', telegram_username: '', phone: '' })}><${Icon} name="plus" stroke=${2.2} /></button>`}</div>
+    ${mgr && html`<p class="txt txt2 mt8">Людина входить через Google з поштою, яку ви тут вкажете. Майстри бачать лише свої обʼєкти й без грошей.</p>`}
     ${groups.map((g) => { const list = ov.members.filter((m) => m.role === g); if (!list.length) return null; return html`
       <div class="meta mt24">${{ owner: 'Власник', foreman: 'Прораби', worker: 'Майстри' }[g]}</div>
       <div class="stack mt8">${list.map((m) => { const n = ov.objects.filter((o) => o.worker_ids?.includes(m.id) || o.foreman_id === m.id).filter((o) => o.status === 'in_progress').length; return html`
         <button class="list-row" key=${m.id} onClick=${() => canEdit(m) && setOpen(m)}>
           <${Avatar} name=${m.full_name} grey=${g === 'worker'} />
-          <span class="grow stack" style="gap:2px"><span class="row-title">${m.full_name}</span><span class="meta">${[m.trade, n ? `${n} в роботі` : null, m.user_id === null && m.email && s.member.id !== m.id ? 'ще не входив' : null].filter(Boolean).join(' · ')}</span></span>
+          <span class="grow stack" style="gap:2px"><span class="row-title">${m.full_name}</span><span class="meta">${[m.trade, mgr && n ? `${n} в роботі` : null, mgr && m.user_id === null && m.email && s.member.id !== m.id ? 'чекає першого входу' : null].filter(Boolean).join(' · ')}</span></span>
           ${m.telegram_username && html`<a class="icon-btn" href=${telegramChat(m.telegram_username)} target="_blank" rel="noopener" aria-label=${`Telegram: ${m.full_name}`} onClick=${(e) => e.stopPropagation()}><${Icon} name="telegram" size=${18} /></a>`}
         </button>`; })}</div>`; })}
     <${MemberSheet} m=${open} me=${s.member} onClose=${() => setOpen(null)} key=${open?.id || 'new'} />

@@ -23,7 +23,7 @@ export function ObjectScreen({ id, query = {} }) {
   if (error && !b) return html`<${ErrorBox} error=${error} />`;
   if (!b) return html`<${Loading} />`;
   const o = b.object;
-  const tab = query.t || 'feed';
+  const tab = !manager && ['changes', 'money', 'receipts'].includes(query.t) ? 'feed' : query.t || 'feed';
   const setTab = (t) => navigate(`/o/${id}?t=${t}`, { replace: true });
   const pct = objectProgress(b.stages);
   const bud = budget(o, b.changes);
@@ -60,7 +60,7 @@ export function ObjectScreen({ id, query = {} }) {
         <div><span class="k">Готово</span><span class="v" style="color:var(--yellow)">${pct}%</span></div>
         <div><span class="k">${o.handed_over_at ? 'Здано' : 'Здача'}</span><span class="v">${o.handed_over_at ? dateLong(o.handed_over_at) : o.due_date ? dateLong(o.due_date) : '—'}</span></div>
         ${manager
-          ? html`<div><span class="k">Оплачено з ${money(bud.total / 1000)}</span><span class="v">${money(paid, { short: true })} грн</span></div>`
+          ? bud.total ? html`<div><span class="k">Оплачено з ${money(bud.total, { short: true })}</span><span class="v">${money(paid, { short: true })} грн</span></div>` : html`<div><span class="k">Кошторис</span><span class="v">не задано</span></div>`
           : html`<div><span class="k">Зараз</span><span class="v ellipsis" style="max-width:100%">${cur?.name || '—'}</span></div>`}
       </div>
     </div>

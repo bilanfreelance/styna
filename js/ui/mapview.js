@@ -23,7 +23,7 @@ function paintPin(el, p) {
   el.appendChild(core);
 }
 
-export function MapView({ points = [], onSelect, onPick, height = 520, picking = false, fitKey = '', center }) {
+export function MapView({ points = [], onSelect, onPick, height = 520, picking = false, fitKey = '', center, focus }) {
   const box = useRef(null);
   const map = useRef(null);
   const markers = useRef(new Map());
@@ -72,6 +72,12 @@ export function MapView({ points = [], onSelect, onPick, height = 520, picking =
     const b = boundsOf(points);
     if (b) points.length > 1 ? m.fitBounds(b, { padding: { top: 60, bottom: 260, left: 40, right: 40 }, maxZoom: 15 }) : m.flyTo({ center: [points[0].lng, points[0].lat], zoom: 15 });
   }, [fitKey]);
+
+  // Перелетіти до точки (пошук на мапі, знайдена адреса)
+  useEffect(() => {
+    const m = map.current; if (!m || mode !== 'map' || !focus?.lat) return;
+    m.easeTo({ center: [focus.lng, focus.lat], zoom: Math.max(m.getZoom(), focus.zoom || 15), padding: { top: 0, bottom: focus.bottom ?? 0, left: 0, right: 0 } });
+  }, [mode, focus?.key]);
 
   // Вибір точки (для нового обʼєкта)
   useEffect(() => {

@@ -55,7 +55,7 @@ export function Passport({ token }) {
       <div class="card mt8">
         <div class="between"><h2 class="h-sub">Фото стін до оздоблення</h2><span class="meta">${nWord(passportPhotos.length, ['фото', 'фото', 'фото'])}</span></div>
         <div class="grid4 mt12" style="gap:6px">
-          ${passportPhotos.slice(0, 11).map((p, i) => html`<${Media} m=${p.m} alt=${p.text} badge=${p.src === 'telegram' ? 'Telegram' : p.src === 'client' ? 'Ваше фото' : null} style="height:72px;border-radius:12px" onClick=${() => setView({ items: passportPhotos.map((x) => x.m), i, text: p.text })} />`)}
+          ${passportPhotos.slice(0, 11).map((p, i) => html`<${Media} m=${p.m} alt=${p.text} badge=${p.src === 'client' ? 'Ваше фото' : null} style="height:72px;border-radius:12px" onClick=${() => setView({ items: passportPhotos.map((x) => x.m), i, text: p.text })} />`)}
           <${PhotoPick} cls="add-tile" multiple=${false} label="Додати фото в паспорт" onPick=${(fs) => mutate(() => api.clientAddPhoto(token, { file: fs[0], room_id: curRoom }), 'Фото додано в паспорт')}><span style="height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><${Icon} name="plus" size=${18} />Додати фото</span><//>
         </div>
         <p class="help mt8">Свої фото (наприклад, де стоїть шафа чи що змінили потім) додавайте сюди, щоб усе було в одному місці.</p>

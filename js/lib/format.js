@@ -30,10 +30,12 @@ export function inMonth(d) { return `у ${MONTHS_LOC[toDate(d).getMonth()]}`; }
 export function weekdayLong(d = new Date()) { const x = toDate(d); return `${DAYS[x.getDay()]}, ${dateLong(x)}`; }
 export const time = (d) => { const x = toDate(d); return `${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}`; };
 
+const isoDayLocal = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 export function range(a, b) {
   if (!a && !b) return '';
   if (!b) return dateShort(a);
   const x = toDate(a), y = toDate(b);
+  if (isoDayLocal(x) === isoDayLocal(y)) return dateShort(x);
   if (x.getMonth() === y.getMonth()) return `${x.getDate()}–${y.getDate()} ${MONTHS_SHORT[y.getMonth()]}`;
   return `${dateShort(x)} – ${dateShort(y)}`;
 }

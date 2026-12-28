@@ -4,7 +4,7 @@ import { Icon } from '../lib/icons.js';
 import { api, useData, mutate, toast } from '../data/api.js';
 import { objectProgress, currentStage, budget, paidSum, nextPayment, doneCount } from '../data/domain.js';
 import { Lines, Ring, Media, Viewer, Bar, Loading, Sheet, Field } from '../ui/kit.js';
-import { dateLong, uah, money, time, nWord, vocative, firstName, range, when } from '../lib/format.js';
+import { dateLong, uah, money, time, nWord, vocative, firstName, dative, range, when } from '../lib/format.js';
 import { telegramChat } from '../lib/share.js';
 
 export function ClientPage({ token }) {
@@ -26,7 +26,7 @@ export function ClientPage({ token }) {
   const recent = b.changes.filter((c) => c.decided_at && Date.now() - new Date(c.decided_at) < 15 * 60000);
   const foreman = b.foreman;
   const fLink = foreman?.telegram_username ? telegramChat(foreman.telegram_username) : foreman?.phone ? `tel:${foreman.phone.replace(/\s/g, '')}` : null;
-  const crew = 1 + (b.workers?.length || 0);
+  const crew = (foreman ? 1 : 0) + (b.workers?.length || 0);
   const done = ['handed_over', 'warranty'].includes(o.status);
   const photosOf = (r) => (r?.media_ids || []).map((id) => b.media[id]).filter(Boolean);
 
@@ -38,7 +38,7 @@ export function ClientPage({ token }) {
   return html`<div class="screen no-nav">
     <div class="top">
       <div class="stack" style="gap:2px;min-width:0"><span class="meta">Ремонт від «${b.company.name}»</span><h1 class="ellipsis" style="font-size:20px;font-weight:800;letter-spacing:-.04em">${o.title}${o.apartment && html`, <span style="color:#6B6B6B">${o.apartment}</span>`}</h1></div>
-      ${fLink && html`<a class="btn btn-white sm" style="height:44px" href=${fLink} target="_blank" rel="noopener" aria-label=${`Написати прорабу ${foreman.full_name}`}><${Icon} name=${foreman.telegram_username ? 'telegram' : 'phone'} size=${16} /> ${vocative(foreman.full_name)}</a>`}
+      ${fLink && html`<a class="btn btn-white sm" style="height:44px" href=${fLink} target="_blank" rel="noopener" aria-label=${`Написати прорабу ${foreman.full_name}`}><${Icon} name=${foreman.telegram_username ? 'telegram' : 'phone'} size=${16} /> ${firstName(foreman.full_name)}</a>`}
     </div>
 
     ${done && html`<a class="card mt12 center-row" style="text-decoration:none;color:inherit;background:var(--black);color:#fff" href=${`#/p/${token}`}><span class="icon-btn yellow"><${Icon} name="shield" /></span><span class="grow stack" style="gap:2px"><span class="row-title">Паспорт ремонту</span><span class="meta" style="color:#C4C7CC">Що в стінах, матеріали, гарантія і виклик майстра</span></span><${Icon} name="next" /></a>`}
@@ -51,7 +51,7 @@ export function ClientPage({ token }) {
         <span style="font-size:22px;font-weight:800;letter-spacing:-.03em">${o.handed_over_at ? dateLong(o.handed_over_at) : o.due_date ? dateLong(o.due_date) : 'дату уточнюємо'}</span>
         <span class="meta" style="color:var(--text3);line-height:1.4">${done ? 'усі етапи завершено' : cur ? html`Зараз: ${cur.name.toLowerCase()},<br />етап ${cur.position} з ${b.stages.length}` : ''}</span>
       </div>
-      <div class="glass-pill center-row" style="position:absolute;left:10px;right:10px;bottom:10px;height:36px;padding:0 14px;font-size:12px;color:var(--text3)">${foreman ? `Прораб ${foreman.full_name} · бригада з ${nWord(crew, ['людини', 'людей', 'людей'])}` : `Бригада з ${nWord(crew, ['людини', 'людей', 'людей'])}`}</div>
+      <div class="glass-pill center-row" style="position:absolute;left:10px;right:10px;bottom:10px;height:36px;padding:0 14px;font-size:12px;color:var(--text3)">${foreman ? `Прораб ${foreman.full_name}${crew > 1 ? ` · бригада з ${nWord(crew, ['людини', 'людей', 'людей'])}` : ''}` : crew ? `Бригада з ${nWord(crew, ['людини', 'людей', 'людей'])}` : 'Бригаду призначаємо'}</div>
     </div>
 
     ${report && html`<div class="card mt8">
@@ -65,7 +65,7 @@ export function ClientPage({ token }) {
       ${pending.map((c) => html`<div key=${c.id}>
         <span class="strong" style="font-size:12px;color:var(--l-alert)">Потрібне ваше рішення</span>
         <p class="txt mt4">${c.description || c.title}${!c.description?.includes('грн') ? ` +${uah(c.amount)}${c.extra_days ? `, плюс ${nWord(c.extra_days, ['день', 'дні', 'днів'])}` : ''}.` : ''}</p>
-        <div class="row-btns mt12"><button class="btn btn-black sm grow" style="height:44px;font-size:13px" onClick=${() => decide(c, 'approve')}>Погоджую +${uah(c.amount)}</button><button class="btn btn-ghost sm" style="height:44px;font-size:13px" onClick=${() => setAsk(c)}>Запитати ${foreman ? vocative(foreman.full_name) : 'прораба'}</button></div>
+        <div class="row-btns mt12"><button class="btn btn-black sm grow" style="height:44px;font-size:13px" onClick=${() => decide(c, 'approve')}>Погоджую +${uah(c.amount)}</button><button class="btn btn-ghost sm" style="height:44px;font-size:13px" onClick=${() => setAsk(c)}>Запитати</button></div>
       </div>`)}
       ${recent.filter((c) => !pending.includes(c)).map((c) => html`<div class="center-row" key=${c.id}>
         <span class="icon-btn yellow" style="width:36px;height:36px;font-weight:800">${c.status === 'approved' ? '✓' : '✕'}</span>
@@ -107,7 +107,7 @@ function AskSheet({ c, foreman, onClose, onReject }) {
   return html`<${Sheet} open=${!!c} onClose=${onClose} title=${c.title} light=${true}>
     <div class="stack g12">
       <p class="txt">${c.description} Ціна: +${uah(c.amount)}.</p>
-      ${link && html`<a class="btn btn-black block" href=${link} target="_blank" rel="noopener"><${Icon} name=${foreman.telegram_username ? 'telegram' : 'phone'} size=${16} /> Запитати ${vocative(foreman.full_name)} ${foreman.telegram_username ? 'в Telegram' : 'телефоном'}</a>`}
+      ${link && html`<a class="btn btn-black block" href=${link} target="_blank" rel="noopener"><${Icon} name=${foreman.telegram_username ? 'telegram' : 'phone'} size=${16} /> ${foreman.telegram_username ? `Написати ${dative(foreman.full_name)} в Telegram` : `Подзвонити ${dative(foreman.full_name)}`}</a>`}
       <${Field} label="Або відмовитись від зміни з коментарем"><textarea class="textarea" value=${t} onInput=${(e) => setT(e.target.value)} placeholder="Наприклад: давайте без сітки, просто зашпаклюйте"></textarea><//>
       <button class="btn btn-ghost block" onClick=${() => { onReject(c, t); onClose(); }}>Не погоджую</button>
     </div>

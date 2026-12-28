@@ -30,6 +30,7 @@ const PRIVATE = [
   ['/o/:id', ObjectScreen], ['/o/:id/edit', ObjectForm], ['/o/:id/entry', EntryNew], ['/o/:id/change', ChangeNew],
   ['/o/:id/report', Report], ['/team', Team], ['/settings', Settings], ['/warranty', WarrantyList],
 ];
+const MANAGER_ONLY = ['/objects/new', '/o/:id/edit', '/o/:id/change', '/o/:id/report', '/warranty'];
 const PUBLIC = [['/c/:token', ClientPage], ['/p/:token', Passport], ['/p/:token/warranty', WarrantyPage]];
 
 function App() {
@@ -60,6 +61,7 @@ function App() {
   for (const [p, C] of PRIVATE) {
     const params = match(p, route.path);
     if (!params) continue;
+    if (session.member.role === 'worker' && MANAGER_ONLY.includes(p)) { navigate('/', { replace: true }); return null; }
     const Comp = C || (session.member.role === 'worker' ? WorkerHome : Home);
     nav = !['/objects/new', '/o/:id/edit', '/o/:id/entry', '/o/:id/change', '/o/:id/report'].includes(p);
     screen = html`<${Comp} ...${params} query=${route.query} key=${route.path} />`;

@@ -58,7 +58,7 @@ export function Home() {
           <span style="font-size:13px;line-height:1.35;color:var(--text3);padding-bottom:6px">у роботі${soon.length ? ` · ${soon.length} ${plural(soon.length, ['здаємо', 'здаємо', 'здаємо'])} ${inMonth(soon[0].due_date)}` : ''}<br />${waiting.length ? `${waiting.length} ${plural(waiting.length, ['чекає', 'чекають', 'чекають'])} старту ${dateLong(waiting[0].start_date)}` : 'нових стартів не заплановано'}</span>
         </div>
         <a class="glass-pill center-row" style="padding:8px 8px 8px 16px" href=${withEntries.length === 1 ? `#/o/${withEntries[0].id}/report` : '#/objects?today=1'}>
-          <span class="grow" style="font-size:13px">${photos || voices ? html`Сьогодні з обʼєктів: ${nWord(photos, ['фото', 'фото', 'фото'])}, ${nWord(voices, ['голосове', 'голосових', 'голосових'])} → <b style="color:var(--yellow);font-weight:600">${nWord(withEntries.length, ['звіт', 'звіти', 'звітів'])}</b>` : 'Сьогодні з обʼєктів ще нічого не надходило'}</span>
+          <span class="grow" style="font-size:13px">${photos || voices ? html`Сьогодні ${nWord(photos, ['фото', 'фото', 'фото'])}${voices ? ` і ${nWord(voices, ['голосове', 'голосові', 'голосових'])}` : ''} з ${nWord(withEntries.length, ['обʼєкта', 'обʼєктів', 'обʼєктів'])}. <b style="color:var(--yellow);font-weight:600">Скласти ${withEntries.length === 1 ? 'звіт' : 'звіти'}</b>` : 'Сьогодні з обʼєктів ще нічого не надходило'}</span>
           <span class="icon-btn yellow" style="width:32px;height:32px"><${Icon} name="arrow" size=${16} stroke=${2.2} /></span>
         </a>
       </div>

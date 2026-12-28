@@ -5,7 +5,7 @@ import { api, useData } from '../data/api.js';
 import { enrich, addr } from '../data/derive.js';
 import { OBJECT_STATUS } from '../data/domain.js';
 import { Chips, StatusChip, Bar, Loading, ErrorBox, Empty } from '../ui/kit.js';
-import { dateLong, uah, isoDay, addDays } from '../lib/format.js';
+import { dateLong, uah, isoDay, addDays, nWord } from '../lib/format.js';
 import { navigate } from '../lib/router.js';
 import { useSession } from '../data/session.js';
 
@@ -40,13 +40,13 @@ export function Objects({ query = {} }) {
 
   return html`<div class="screen">
     <div class="top">
-      <h1 style="font-size:26px;font-weight:800;letter-spacing:-.04em">${title ? title : html`${worker ? 'Мої' : ''} обʼєкти <span style="color:var(--muted)">${objs.length}</span>`}</h1>
+      <h1 style="font-size:26px;font-weight:800;letter-spacing:-.04em">${title ? title : html`${worker ? 'Мої обʼєкти' : 'Обʼєкти'} <span style="color:var(--muted)">${objs.length}</span>`}</h1>
       ${!worker && !title ? html`<a class="icon-btn yellow" href="#/objects/new" aria-label="Новий обʼєкт"><${Icon} name="plus" stroke=${2.2} /></a>` : title ? html`<a class="icon-btn" href="#/objects" aria-label="Усі обʼєкти"><${Icon} name="x" /></a>` : html`<span class="spacer44"></span>`}
     </div>
     <input class="input mt12" placeholder="Пошук: вулиця, клієнт, район" value=${q} onInput=${(e) => setQ(e.target.value)} aria-label="Пошук обʼєктів" />
     ${!title && html`<div class="mt12"><${Chips} items=${F.map((x) => ({ ...x, n: objs.filter(x.test).length }))} value=${f} onChange=${setF} /></div>`}
     <div class="stack mt12">
-      ${list.length === 0 && html`<${Empty}>${worker ? 'Вас ще не додали до жодного обʼєкта. Попросіть прораба.' : 'Тут поки порожньо.'}<//>`}
+      ${list.length === 0 && html`<${Empty}>${worker ? 'Вас ще не додали до жодного обʼєкта. Попросіть прораба.' : objs.length === 0 ? html`Додайте перший обʼєкт: адресу, клієнта і дату здачі. Етапи створяться за шаблоном.<div class="mt12"><a class="btn btn-yellow sm" href="#/objects/new">Додати обʼєкт</a></div>` : 'У цьому фільтрі обʼєктів немає.'}<//>`}
       ${list.map((o) => {
         const pay = query.pay && o.payments.filter((p) => p.status !== 'paid' && p.due_on && p.due_on <= until);
         return html`<button class="card" style="text-align:left;width:100%" key=${o.id} onClick=${() => go(o)}>
@@ -55,7 +55,7 @@ export function Objects({ query = {} }) {
           ${o.status === 'in_progress' && html`<div class="center-row mt12"><div class="grow"><${Bar} pct=${o.progress} /></div><span class="strong" style="font-size:12px">${o.progress}%</span></div>
             <div class="between mt8"><span class="meta" style="color:var(--text2)">${o.stageLabel}</span><span class="meta">здача ${o.due_date ? dateLong(o.due_date) : '—'}</span></div>`}
           ${(o.status === 'lead' || o.status === 'estimate') && html`<div class="meta mt8" style="color:var(--text2)">${o.status === 'lead' ? 'Замір' : 'Старт'} ${o.start_date ? dateLong(o.start_date) : 'не заплановано'}</div>`}
-          ${query.today && html`<div class="meta mt8" style="color:var(--yellow)">${o.todayEntries.length} записів сьогодні · ${o.reportToday?.status === 'sent' ? 'звіт надіслано' : 'відкрити звіт дня'}</div>`}
+          ${query.today && html`<div class="meta mt8" style="color:var(--yellow)">${nWord(o.todayEntries.length, ['запис', 'записи', 'записів'])} сьогодні · ${o.reportToday?.status === 'sent' ? 'звіт надіслано' : 'відкрити звіт дня'}</div>`}
           ${pay && pay.map((p) => html`<div class="between mt8"><span class="meta" style="color:var(--text2)">${p.title}</span><span class="strong">${uah(p.amount)} · ${dateLong(p.due_on)}</span></div>`)}
         </button>`;
       })}

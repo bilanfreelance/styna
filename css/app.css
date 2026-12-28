@@ -223,6 +223,9 @@ h1,h2,h3,p{margin:0}
 .map-attr a{color:#8A8D92}
 .maplibregl-ctrl-attrib{display:none}
 .map-sheet{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;border-radius:var(--r-l);background:rgba(20,20,20,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);padding:var(--s4)}
+.map-empty{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:2;max-width:280px;text-align:center;padding:var(--s4) var(--s5);border-radius:var(--r-m);background:rgba(20,20,20,.86);border:1px solid rgba(255,255,255,.12);font-size:13px;line-height:1.45;color:var(--text2)}
+.map-empty a{color:var(--yellow)}
+.map-nopin{position:absolute;left:10px;top:10px;z-index:3;padding:8px 14px;border-radius:999px;background:rgba(20,20,20,.86);border:1px solid rgba(255,122,89,.5);color:#fff;font-size:12px;text-decoration:none}
 
 /* план */
 .plan-box{position:relative;border-radius:var(--r-m);overflow:hidden;background:#F7F6F3;touch-action:manipulation}

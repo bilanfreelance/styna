@@ -6,6 +6,7 @@ import { enrich, addr } from '../data/derive.js';
 import { OBJECT_STATUS } from '../data/domain.js';
 import { Chips, StatusChip, Bar, Sheet, Loading, ErrorBox } from '../ui/kit.js';
 import { MapView } from '../ui/mapview.js';
+import { navigate } from '../lib/router.js';
 import { telegramShare, mapsLink, telegramChat } from '../lib/share.js';
 import { dateLong, isoDay, addDays, time, dative, firstName } from '../lib/format.js';
 import { useSession } from '../data/session.js';
@@ -25,12 +26,14 @@ export function MapScreen({ query }) {
   const [filter, setFilter] = useState('all');
   const [sel, setSel] = useState(query?.o || null);
   const [search, setSearch] = useState(false);
+  const [focus, setFocus] = useState(null);
   const shown = objs.filter(FILTERS.find((f) => f.id === filter).test).filter((o) => o.lat && o.lng);
   useEffect(() => { if (!sel && shown.length) setSel((shown.find((o) => o.status === 'in_progress') || shown[0]).id); }, [ov]);
   if (error && !ov) return html`<${ErrorBox} error=${error} />`;
   if (!ov) return html`<${Loading} />`;
 
   const cur = objs.find((o) => o.id === sel) || null;
+  const noPin = objs.filter((o) => !o.lat || !o.lng).filter((o) => !['handed_over'].includes(o.status));
   const points = shown.map((o) => {
     const st = OBJECT_STATUS[o.status];
     const warn = o.warranty.some((w) => w.status === 'new');
@@ -44,11 +47,13 @@ export function MapScreen({ query }) {
     </div>
     <div class="mt12"><${Chips} items=${FILTERS.map((f) => ({ ...f, n: objs.filter(f.test).length }))} value=${filter} onChange=${(v) => { setFilter(v); setSel(null); }} /></div>
     <div class="mt12" style="position:relative">
-      <${MapView} points=${points} onSelect=${setSel} height="max(460px, calc(100dvh - 230px))" fitKey=${filter} />
+      <${MapView} points=${points} onSelect=${setSel} height="max(460px, calc(100dvh - 230px))" fitKey=${filter} focus=${focus} />
+      ${shown.length === 0 && html`<div class="map-empty">${objs.length === 0 ? (worker ? 'Вас ще не додали до жодного обʼєкта.' : html`Обʼєктів ще немає. <a href="#/objects/new">Додати перший</a>`) : 'У цьому фільтрі обʼєктів з міткою немає.'}</div>`}
+      ${!worker && noPin.length > 0 && html`<a class="map-nopin" href=${`#/o/${noPin[0].id}/edit`}>${noPin.length === 1 ? '1 обʼєкт' : `${noPin.length} обʼєкти`} без мітки: поставити</a>`}
       ${cur && html`<div class="map-sheet">${worker ? html`<${WorkerCard} o=${cur} />` : html`<${OwnerCard} o=${cur} members=${ov.members} dispatches=${ov.dispatches} key=${cur.id} />`}</div>`}
     </div>
     <${Sheet} open=${search} onClose=${() => setSearch(false)} title="Знайти обʼєкт">
-      <${SearchList} objs=${objs} onPick=${(id) => { setFilter('all'); setSel(id); setSearch(false); }} />
+      <${SearchList} objs=${objs} onPick=${(id) => { const o = objs.find((x) => x.id === id); setFilter('all'); setSel(id); setSearch(false); if (o?.lat) setFocus({ lat: o.lat, lng: o.lng, bottom: 260, key: Date.now() }); else if (!worker) navigate(`/o/${id}/edit`); }} />
     <//>
   </div>`;
 }

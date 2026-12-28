@@ -8,8 +8,8 @@ export function Nav({ path, role }) {
   const [plus, setPlus] = useState(false);
   const worker = role === 'worker';
   const items = worker
-    ? [{ to: '/', icon: 'home', label: 'Сьогодні' }, { to: '/map', icon: 'map', label: 'Мапа' }, { plus: true }, { to: '/objects', icon: 'building', label: 'Об\'єкти' }, { to: '/settings', icon: 'settings', label: 'Профіль' }]
-    : [{ to: '/', icon: 'home', label: 'Головна' }, { to: '/map', icon: 'map', label: 'Мапа' }, { plus: true }, { to: '/objects', icon: 'building', label: 'Об\'єкти' }, { to: '/team', icon: 'team', label: 'Команда' }];
+    ? [{ to: '/', icon: 'home', label: 'Сьогодні' }, { to: '/map', icon: 'map', label: 'Мапа' }, { plus: true }, { to: '/objects', icon: 'building', label: 'Обʼєкти' }, { to: '/settings', icon: 'settings', label: 'Профіль' }]
+    : [{ to: '/', icon: 'home', label: 'Головна' }, { to: '/map', icon: 'map', label: 'Мапа' }, { plus: true }, { to: '/objects', icon: 'building', label: 'Обʼєкти' }, { to: '/team', icon: 'team', label: 'Команда' }];
   const active = (to) => (to === '/' ? path === '/' : path.startsWith(to) || (to === '/objects' && path.startsWith('/o/')));
   return html`
     <nav class="nav" aria-label="Головне меню">
