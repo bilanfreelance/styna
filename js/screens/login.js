@@ -12,9 +12,12 @@ export function Login() {
     setBusy(true);
     try { await api.signInGoogle(); } catch (e) { toast(e.message); setBusy(false); }
   };
-  const demo = async (role) => { setBusy(true); setSession(await api.signInDemo(role)); };
+  const demo = async (role) => { setBusy(true); sessionStorage.removeItem('styna:signed-out'); setSession(await api.signInDemo(role)); };
   // Після «Переглянути демо» одразу відкриваємо демо як власник, без другого натискання
-  useEffect(() => { if (IS_DEMO && sessionStorage.getItem('styna:demo:auto')) { sessionStorage.removeItem('styna:demo:auto'); demo('owner'); } }, []);
+  useEffect(() => {
+    const auto = sessionStorage.getItem('styna:demo:auto');
+    if (IS_DEMO && (auto || (!HAS_BACKEND && !sessionStorage.getItem('styna:signed-out')))) { sessionStorage.removeItem('styna:demo:auto'); demo('owner'); }
+  }, []);
   return html`<div class="screen no-nav">
     <div class="center-row" style="min-height:48px">
       <${Logo} />
@@ -37,7 +40,7 @@ export function Login() {
     </div>
 
     ${IS_DEMO ? html`
-      <button class="btn btn-white block lg mt24" onClick=${() => demo('owner')} disabled=${busy}>Відкрити демо як власник</button>
+      <button class="btn btn-white block lg mt24" onClick=${() => demo('owner')} disabled=${busy}>Увійти в кабінет власника</button>
       <div class="row-btns mt8"><button class="btn btn-ghost md grow" onClick=${() => demo('foreman')} disabled=${busy}>Як прораб</button><button class="btn btn-ghost md grow" onClick=${() => demo('worker')} disabled=${busy}>Як майстер</button></div>
       <p class="meta mt12" style="text-align:center;font-size:13px;line-height:1.4">Дані в демо вигадані й зберігаються лише в цьому браузері.</p>`
     : html`

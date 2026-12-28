@@ -52,7 +52,7 @@ export function Settings() {
         : html`<p class="txt txt2 mt8">Ще не підключено. Бот забиратиме фото, відео й голосові з чатів бригад і розкладатиме по обʼєктах. Потрібен токен бота від @BotFather.</p>`}
     </div>
 
-    <button class="btn btn-ghost block mt16" onClick=${async () => { await api.signOut(); setSession(null); navigate('/', { replace: true }); }}><${Icon} name="logout" size=${16} /> Вийти</button>
+    <button class="btn btn-ghost block mt16" onClick=${async () => { sessionStorage.setItem('styna:signed-out', '1'); await api.signOut(); setSession(null); navigate('/', { replace: true }); }}><${Icon} name="logout" size=${16} /> Вийти</button>
     <p class="meta mt16" style="text-align:center">Styna ${APP_VERSION}${IS_DEMO ? ' · демо-режим' : ''}</p>
   </div>`;
 }

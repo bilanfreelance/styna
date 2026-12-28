@@ -2,7 +2,7 @@
 import { html, render, useState, useEffect } from './lib/html.js';
 import { useRoute, match, navigate } from './lib/router.js';
 import { initBackend, api, bus } from './data/api.js';
-import { IS_DEMO } from './config.js';
+import { IS_DEMO, HAS_BACKEND } from './config.js';
 import { ToastHost } from './ui/kit.js';
 import { Nav } from './ui/nav.js';
 import { setSession, useSession } from './data/session.js';
@@ -79,7 +79,9 @@ function App() {
 
 function DemoBar({ session }) {
   const role = { owner: 'власник', foreman: 'прораб', worker: 'майстер' }[session.member.role];
-  return html`<div class="demo-bar">Демо: дивитесь як ${role} · дані зберігаються лише в цьому браузері · <a href="#/settings" style="color:#000">змінити роль</a></div>`;
+  return html`<div class="demo-bar">${HAS_BACKEND ? `Демо: дивитесь як ${role}` : `Кабінет без входу: ${role}`} · дані зберігаються лише в цьому браузері · <a href="#/settings" style="color:#000">змінити роль</a></div>`;
 }
 
 render(html`<${App} />`, document.getElementById('app'));
+// Свіжий код після оновлень і робота без мережі
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});

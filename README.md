@@ -4,7 +4,7 @@
 
 Версія 1.0. Працює в браузері на будь-якому екрані, на телефоні ставиться як застосунок (PWA). Обгортка для Android буде окремим кроком.
 
-**Демо:** https://bilanfreelance.github.io/styna/ → «Переглянути демо». Демо працює без входу, дані зберігаються лише у вашому браузері.
+**Відкрити:** https://bilanfreelance.github.io/styna/. Поки вхід через Google не налаштовано, застосунок відкривається одразу в кабінеті власника з прикладом даних; усе зберігається лише у вашому браузері.
 
 ## Що вміє
 
@@ -71,6 +71,8 @@ python3 -m http.server 8080
 2. Authorized redirect URIs: `https://dpisqmdtnfkfrcucuahr.supabase.co/auth/v1/callback`.
 3. Supabase → Authentication → Sign In / Providers → Google: увімкнути, вставити Client ID і Client Secret.
 4. Supabase → Authentication → URL Configuration: Site URL `https://bilanfreelance.github.io/styna/`, у Redirect URLs додати цю ж адресу і `http://localhost:8080/`.
+
+5. У `js/config.js` поставте `GOOGLE_ENABLED: true`. Доти застосунок відкривається одразу в кабінеті власника без входу, а дані зберігаються лише в браузері.
 
 Перший, хто увійде, створює компанію і стає власником. Решту запрошують у розділі «Команда» за їхнім Google email.
 
