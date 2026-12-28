@@ -1,0 +1,12 @@
+{
+  "appId": "com.bilanfreelance.styna",
+  "appName": "Styna",
+  "webDir": "www",
+  "server": {
+    "url": "https://bilanfreelance.github.io/styna/",
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}

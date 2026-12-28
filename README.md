@@ -109,6 +109,13 @@ supabase functions deploy daily-report
 4. Впишіть ім'я бота (без @) у `TELEGRAM_BOT` в `js/config.js`.
 5. В об'єкті → «Інформація» є код. Додайте бота в чат об'єкта й надішліть `/bind КОД`.
 
+## Android
+
+- **Як застосунок із сайту:** відкрийте сайт у Chrome на телефоні → меню → «Додати на головний екран».
+- **APK:** збирається автоматично (GitHub Actions, `android-app/`) після змін у цій папці або вручну через Actions → Android APK → Run workflow. Готовий файл лежить у Releases. Це тестова збірка з налагоджувальним підписом; для Google Play потрібен окремий ключ підпису.
+
+Застосунок відкриває сайт bilanfreelance.github.io/styna, тому оновлення сайту одразу видно в застосунку без нового APK.
+
 ## Публікація на GitHub Pages
 
 Settings → Pages → Build and deployment: Deploy from a branch, гілка `main`, папка `/ (root)`.

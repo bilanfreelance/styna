@@ -1,0 +1,61 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Залежності
+        working-directory: android-app
+        run: |
+          npm install
+          sudo apt-get update -y && sudo apt-get install -y imagemagick
+
+      - name: Android-проєкт
+        working-directory: android-app
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          npx cap add android
+          ./prepare-android.sh
+          npx cap sync android
+
+      - name: Збірка APK
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Styna-1.0.${{ github.run_number }}.apk"
+
+      - name: Реліз
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v1.0.${{ github.run_number }}
+          name: Styna для Android 1.0.${{ github.run_number }}
+          make_latest: true
+          body: |
+            Тестова збірка Styna для Android. Застосунок відкриває сайт bilanfreelance.github.io/styna, тому потрібен інтернет.
+            Встановлення: завантажте APK на телефон, відкрийте файл і дозвольте встановлення з цього джерела.
+          files: Styna-1.0.${{ github.run_number }}.apk
