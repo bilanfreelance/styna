@@ -42,8 +42,8 @@ export function MapView({ points = [], onSelect, onPick, height = 520, picking =
         map.current = m;
         timer = setTimeout(() => { if (!m.loaded()) { m.remove(); map.current = null; !dead && setMode('schema'); } }, 9000);
         m.on('load', () => { clearTimeout(timer); if (dead) return; setMode('map'); if (b && points.length > 1) m.fitBounds(b, { padding: { top: 60, bottom: 260, left: 40, right: 40 }, maxZoom: 15, duration: 0 }); });
-        m.on('error', (e) => { if (!m.loaded() && /Failed to fetch|NetworkError|style/i.test(e?.error?.message || '')) { clearTimeout(timer); m.remove(); map.current = null; !dead && setMode('schema'); } });
-      } catch (e) { console.warn('Мапа недоступна', e); !dead && setMode('schema'); }
+        m.on('error', (e) => { window.__stynaMapError = String(e?.error?.message || e?.message || 'error'); if (!m.loaded() && /Failed to fetch|NetworkError|style/i.test(e?.error?.message || '')) { clearTimeout(timer); m.remove(); map.current = null; !dead && setMode('schema'); } });
+      } catch (e) { console.warn('Мапа недоступна', e); window.__stynaMapError = String(e?.message || e); !dead && setMode('schema'); }
     })();
     return () => { dead = true; clearTimeout(timer); };
   }, []);
@@ -90,7 +90,7 @@ export function MapView({ points = [], onSelect, onPick, height = 520, picking =
   return html`<div class="map-wrap" style=${`height:${typeof height === 'number' ? height + 'px' : height}`}>
     <div ref=${box} class="map-canvas" style=${mode === 'schema' ? 'display:none' : ''}></div>
     ${mode === 'schema' && html`<${Schema} points=${points} onSelect=${onSelect} onPick=${onPick} center=${center} />`}
-    <span class="map-attr">${mode === 'map' ? html`<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>` : mode === 'schema' ? 'схема без мережі' : 'завантажую мапу…'}</span>
+    <span class="map-attr">${mode === 'map' ? html`<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>` : mode === 'schema' ? (webglOK() ? 'схема: мапа не завантажилась' : 'схема: браузер не показує мапу') : 'завантажую мапу…'}</span>
   </div>`;
 }
 
