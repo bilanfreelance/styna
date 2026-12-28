@@ -318,10 +318,10 @@ h1,h2,h3,p{margin:0}
   .map-nopin{top:auto;bottom:10px}
   .map-routebar{top:64px;left:auto;max-width:520px}
   .map-layout{display:grid;grid-template-columns:380px minmax(0,1fr);gap:var(--s4);align-items:start}
-  .map-aside{display:block;max-height:calc(100vh - 190px);overflow:auto;padding-right:var(--s1);scrollbar-width:thin;scrollbar-color:#2F3237 transparent}
+  .map-aside{display:block;max-height:calc(100vh - 190px);overflow:auto;padding:0 var(--s2) 0 0;scrollbar-width:thin;scrollbar-color:#2F3237 transparent}
   .map-aside-card{padding:var(--s4)}
   .app.wide .map-main .map-wrap{height:calc(100vh - 190px)!important;min-height:520px}
-  .list-row.sel{background:#232528;outline:1px solid rgba(255,200,61,.6)}
+  .list-row.sel{background:#232528;box-shadow:inset 0 0 0 1px rgba(255,200,61,.7)}
   .obj-layout{display:grid;grid-template-columns:400px minmax(0,1fr);gap:var(--s6);align-items:start}
   .obj-side{position:sticky;top:var(--s6)}
   .obj-tabs .chips{margin:0;padding:0}
