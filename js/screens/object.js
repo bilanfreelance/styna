@@ -1,0 +1,73 @@
+// Картка обʼєкта (макет 4): шапка з прогресом і вкладки
+import { html } from '../lib/html.js';
+import { Icon } from '../lib/icons.js';
+import { api, useData } from '../data/api.js';
+import { objectProgress, budget, paidSum, doneCount, currentStage } from '../data/domain.js';
+import { addr } from '../data/derive.js';
+import { Lines, Loading, ErrorBox, Chips } from '../ui/kit.js';
+import { navigate, back } from '../lib/router.js';
+import { dateLong, money } from '../lib/format.js';
+import { useSession } from '../data/session.js';
+import { FeedTab } from './tabs/feed.js';
+import { StagesTab } from './tabs/stages.js';
+import { ChangesTab } from './tabs/changes.js';
+import { MoneyTab } from './tabs/money.js';
+import { PlanTab } from './tabs/plan.js';
+import { ReceiptsTab } from './tabs/receipts.js';
+import { InfoTab } from './tabs/info.js';
+
+export function ObjectScreen({ id, query = {} }) {
+  const s = useSession();
+  const manager = s.member.role !== 'worker';
+  const { data: b, error } = useData(() => api.objectBundle(id), [id]);
+  if (error && !b) return html`<${ErrorBox} error=${error} />`;
+  if (!b) return html`<${Loading} />`;
+  const o = b.object;
+  const tab = query.t || 'feed';
+  const setTab = (t) => navigate(`/o/${id}?t=${t}`, { replace: true });
+  const pct = objectProgress(b.stages);
+  const bud = budget(o, b.changes);
+  const paid = paidSum(b.payments);
+  const pending = b.changes.filter((c) => c.status === 'pending').length;
+  const cur = currentStage(b.stages);
+
+  const tabs = [
+    { id: 'feed', label: 'Стрічка' },
+    { id: 'stages', label: `Етапи · ${doneCount(b.stages)} з ${b.stages.length}` },
+    ...(manager ? [{ id: 'changes', label: pending ? `Зміни · ${pending}` : 'Зміни' }, { id: 'money', label: 'Оплати' }] : []),
+    { id: 'plan', label: 'План' },
+    ...(manager ? [{ id: 'receipts', label: 'Чеки' }] : []),
+    { id: 'info', label: 'Інфо' },
+  ];
+  const Tab = { feed: FeedTab, stages: StagesTab, changes: ChangesTab, money: MoneyTab, plan: PlanTab, receipts: ReceiptsTab, info: InfoTab }[tab] || FeedTab;
+
+  return html`<div class="screen">
+    <div class="top">
+      <button class="icon-btn" aria-label="Назад" onClick=${() => back('/objects')}><${Icon} name="back" size=${18} stroke=${2} /></button>
+      <span class="top-title">Обʼєкт</span>
+      ${manager ? html`<a class="icon-btn yellow" href=${`#/o/${id}/report`} aria-label="Звіт дня"><${Icon} name="doc" size=${18} /></a>` : html`<a class="icon-btn yellow" href=${`#/o/${id}/entry`} aria-label="Додати фото"><${Icon} name="camera" size=${18} /></a>`}
+    </div>
+
+    <div class="hero mt12" style="height:220px">
+      <${Lines} w=${350} h=${220} variant="wave" opacity=${0.2} />
+      <div style="position:absolute;left:20px;top:18px;right:20px;display:flex;gap:6px;overflow:hidden">
+        <span class="hero-chip">${o.kind}${o.area_m2 ? ` ${String(o.area_m2).replace('.', ',')} м²` : ''}</span>
+        ${b.client && html`<span class="hero-chip ellipsis">${b.client.full_name}</span>`}
+      </div>
+      <h1 class="ellipsis" style="position:absolute;left:18px;right:18px;top:52px;font-size:44px;font-weight:800;letter-spacing:-.05em;line-height:1">${o.title}</h1>
+      <span style="position:absolute;left:20px;top:102px;font-size:13px;color:var(--text2)">${[o.apartment, o.city, o.start_date && `старт ${dateLong(o.start_date)}`].filter(Boolean).join(' · ')}</span>
+      <div class="glass stat3" style="position:absolute;left:10px;right:10px;bottom:10px">
+        <div><span class="k">Готово</span><span class="v" style="color:var(--yellow)">${pct}%</span></div>
+        <div><span class="k">${o.handed_over_at ? 'Здано' : 'Здача'}</span><span class="v">${o.handed_over_at ? dateLong(o.handed_over_at) : o.due_date ? dateLong(o.due_date) : '—'}</span></div>
+        ${manager
+          ? html`<div><span class="k">Оплачено з ${money(bud.total / 1000)}</span><span class="v">${money(paid, { short: true })} грн</span></div>`
+          : html`<div><span class="k">Зараз</span><span class="v ellipsis" style="max-width:100%">${cur?.name || '—'}</span></div>`}
+      </div>
+    </div>
+
+    <div class="mt12"><${Chips} items=${tabs} value=${tab} onChange=${setTab} /></div>
+    <div class="mt16"><${Tab} b=${b} manager=${manager} me=${s.member} query=${query} /></div>
+  </div>`;
+}
+
+export { addr };
