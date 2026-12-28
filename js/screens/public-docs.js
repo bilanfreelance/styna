@@ -9,7 +9,7 @@ import { MapView } from '../ui/mapview.js';
 const Bar = ({ token, title }) => html`<div class="row no-print" style="gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center">
   <a class="btn btn-ghost sm" href=${`#/c/${token}`}><${Icon} name="back" size=${14} /> До ремонту</a>
   <button class="btn btn-black sm" onClick=${() => window.print()}><${Icon} name="doc" size=${14} /> Зберегти в PDF</button>
-  <span class="meta">${title}</span>
+  <span class="meta" style="flex-basis:100%">${title}</span>
 </div>`;
 
 export function ClientEstimatePage({ token }) {

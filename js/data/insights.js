@@ -159,7 +159,7 @@ export function dayPlan(ov, objs, t, tomorrow) {
     for (const p of o.payments) if (p.status !== 'paid' && (p.due_on === t || p.due_on === tomorrow)) out.push({ day: p.due_on, o, text: `Оплата «${p.title}»: ${uah(p.amount)}` });
     if (o.status === 'lead' && (o.start_date === t || o.start_date === tomorrow)) out.push({ day: o.start_date, o, text: 'Замір' });
     if (o.status === 'estimate' && (o.start_date === t || o.start_date === tomorrow)) out.push({ day: o.start_date, o, text: 'Старт робіт' });
-    if (o.due_date === t || o.due_date === tomorrow) out.push({ day: o.due_date, o, text: 'Здача обʼєкта' });
+    if (o.status === 'in_progress' && (o.due_date === t || o.due_date === tomorrow)) out.push({ day: o.due_date, o, text: 'Здача обʼєкта' });
     for (const w of o.warranty) if (w.status === 'scheduled' && (w.scheduled_for === t || w.scheduled_for === tomorrow)) out.push({ day: w.scheduled_for, o, text: `Гарантійний візит, заявка №${w.number}` });
     for (const d of (ov.defects || []).filter((x) => x.object_id === o.id && x.status === 'open' && (x.due_on === t || x.due_on === tomorrow))) out.push({ day: d.due_on, o, text: `Виправити: ${d.title}` });
     for (const r of (ov.material_requests || []).filter((x) => x.object_id === o.id && ['new', 'approved'].includes(x.status) && (x.needed_by === t || x.needed_by === tomorrow))) out.push({ day: r.needed_by, o, text: `Привезти матеріали: ${r.items.map((i) => i.name).slice(0, 2).join(', ')}` });

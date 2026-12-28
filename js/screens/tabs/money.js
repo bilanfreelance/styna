@@ -46,7 +46,7 @@ export function MoneyTab({ b }) {
     <div class="stack mt12">
       ${b.payments.map((p) => { const late = overdue(p); return html`<button class="list-row" key=${p.id} onClick=${() => setOpen(p)}>
         <span class="stage-mark" style=${`background:${p.status === 'paid' ? '#8E9196' : late ? 'var(--alert)' : 'transparent'};border:${p.status === 'paid' || late ? 0 : '2px solid #3A3A3A'}`}>${p.status === 'paid' ? '✓' : late ? '!' : ''}</span>
-        <span class="grow stack" style="gap:2px"><span class="strong" style="font-size:14px">${p.title}</span><span class="meta" style=${late ? 'color:var(--alert-text)' : ''}>${p.status === 'paid' ? `сплачено ${p.paid_at ? dateLong(p.paid_at) : ''}` : late ? `прострочено з ${dateLong(p.due_on)}` : p.due_on ? `до ${dateLong(p.due_on)}` : 'дата не визначена'}${p.retention ? ' · утримання до приймання' : ''}</span></span>
+        <span class="grow stack" style="gap:2px"><span class="strong" style="font-size:14px">${p.title}</span><span class="meta" style=${late ? 'color:var(--alert-text)' : ''}>${p.status === 'paid' ? `сплачено ${p.paid_at ? dateLong(p.paid_at) : ''}` : late ? `прострочено з ${dateLong(p.due_on)}` : p.due_on ? `до ${dateLong(p.due_on)}` : 'дата не визначена'}${p.retention && !/утриман/i.test(p.title) ? ' · утримання до приймання' : ''}</span></span>
         <span class="strong" style="white-space:nowrap">${uah(p.amount)}</span>
       </button>`; })}
     </div>
@@ -78,7 +78,7 @@ function Payouts({ b }) {
   return html`
     <div class="between mt24"><h2 class="h-sub">Розрахунок з майстрами</h2><button class="btn btn-ghost sm" onClick=${() => setEdit({ object_id: b.object.id, stage_id: '', member_id: team[0]?.id || '', amount: '', status: 'planned', note: '' })}><${Icon} name="plus" size=${14} /> Виплата</button></div>
     <p class="help mt4">За кожен етап своя сума. Виплата «до сплати» стає доступною, коли етап закрито.</p>
-    ${byMember.length > 0 && html`<div class="desk-grid mt12">${byMember.map((x) => html`<div class="card"><span class="row-title">${x.m.full_name}</span><p class="meta mt4">до виплати <b style="color:var(--text)">${uah(x.due)}</b> · сплачено ${uah(x.paid)}</p></div>`)}</div>`}
+    ${byMember.length > 0 && html`<div class="desk-grid mt12">${byMember.map((x) => html`<div class="card"><span class="row-title">${x.m.full_name}</span><p class="meta mt4">${x.due ? html`до виплати <b style="color:var(--text)">${uah(x.due)}</b>` : 'усе сплачено'}${x.paid ? ` · сплачено ${uah(x.paid)}` : ''}</p></div>`)}</div>`}
     <div class="stack mt12">
       ${b.payouts.length === 0 && html`<div class="empty">Виплат ще немає. Додайте суму за етап, щоб бачити собівартість і маржу.</div>`}
       ${b.payouts.map((p) => { const s = stage(p.stage_id); const ready = !s || s.status === 'done';

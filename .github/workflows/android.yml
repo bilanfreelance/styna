@@ -36,7 +36,7 @@ jobs:
         working-directory: android-app
         env:
           VERSION_CODE: ${{ github.run_number }}
-          VERSION_NAME: 1.0.${{ github.run_number }}
+          VERSION_NAME: 2.0.${{ github.run_number }}
         run: |
           npx cap add android
           ./prepare-android.sh
@@ -47,15 +47,15 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Styna-1.0.${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Styna-2.0.${{ github.run_number }}.apk"
 
       - name: Реліз
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: android-v1.0.${{ github.run_number }}
-          name: Styna для Android 1.0.${{ github.run_number }}
+          tag_name: android-v2.0.${{ github.run_number }}
+          name: Styna для Android 2.0.${{ github.run_number }}
           make_latest: true
           body: |
             Тестова збірка Styna для Android. Застосунок відкриває сайт bilanfreelance.github.io/styna, тому потрібен інтернет.
             Встановлення: завантажте APK на телефон, відкрийте файл і дозвольте встановлення з цього джерела.
-          files: Styna-1.0.${{ github.run_number }}.apk
+          files: Styna-2.0.${{ github.run_number }}.apk

@@ -70,7 +70,7 @@ export function ClientPage({ token }) {
 
     ${toAccept.length > 0 && html`<div class="card mt8 stack g12">
       <span class="strong" style="font-size:12px;color:var(--l-alert)">Прийміть ${toAccept.length > 1 ? 'етапи' : 'етап'}</span>
-      ${toAccept.map((s) => html`<div key=${s.id}>
+      ${toAccept.map((s, i) => html`<div key=${s.id} style=${i ? 'padding-top:12px;border-top:1px solid #ECEBE7' : ''}>
         <p class="row-title">${s.name}</p>
         <p class="meta mt4">Завершено ${dateLong(s.ends_on)}${(s.checklist || []).length ? ` · перевірено ${s.checklist.filter((c) => c.done).length} з ${s.checklist.length} пунктів` : ''}${stagePhotos(s).length ? ` · ${nWord(stagePhotos(s).length, ['фото', 'фото', 'фото'])}` : ''}</p>
         ${stagePhotos(s).length > 0 && html`<div class="grid4 mt8" style="gap:6px">${stagePhotos(s).slice(0, 4).map((m, i) => html`<${Media} m=${m} alt=${`Фото етапу ${i + 1}`} style="height:64px;border-radius:12px" onClick=${() => setView({ items: stagePhotos(s), i })} />`)}</div>`}
