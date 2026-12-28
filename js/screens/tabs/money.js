@@ -71,7 +71,7 @@ export function MoneyTab({ b }) {
 function Payouts({ b }) {
   const [edit, setEdit] = useState(null);
   const team = (b.workers || []);
-  const name = (id) => team.find((m) => m.id === id)?.full_name || 'майстер';
+  const name = (id) => team.find((m) => m.id === id)?.full_name || 'майстер не на обʼєкті';
   const stage = (id) => b.stages.find((s) => s.id === id);
   const due = b.payouts.filter((p) => p.status !== 'paid');
   const byMember = team.map((m) => ({ m, due: due.filter((p) => p.member_id === m.id).reduce((a, p) => a + Number(p.amount), 0), paid: b.payouts.filter((p) => p.member_id === m.id && p.status === 'paid').reduce((a, p) => a + Number(p.amount), 0) })).filter((x) => x.due || x.paid);

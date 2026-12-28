@@ -153,10 +153,12 @@ export function buildStages(startISO, dueISO = null, kind = 'Квартира') 
   });
 }
 
+// Готовність обʼєкта з урахуванням тривалості етапів: 12 днів штукатурки важать більше за день прибирання
 export function objectProgress(stages = []) {
   if (!stages.length) return 0;
-  const sum = stages.reduce((a, s) => a + (s.status === 'done' ? 100 : Math.min(100, s.progress || 0)), 0);
-  return Math.round(sum / stages.length);
+  const dur = (s) => (s.starts_on && s.ends_on ? Math.max(1, Math.round((new Date(s.ends_on) - new Date(s.starts_on)) / 86400000) + 1) : 1);
+  const total = stages.reduce((a, s) => a + dur(s), 0);
+  return Math.round(stages.reduce((a, s) => a + dur(s) * (s.status === 'done' ? 100 : Math.min(100, s.progress || 0)), 0) / total);
 }
 export const currentStage = (stages = []) => stages.find((s) => s.status === 'doing') || stages.find((s) => s.status === 'todo') || null;
 export const doneCount = (stages = []) => stages.filter((s) => s.status === 'done').length;

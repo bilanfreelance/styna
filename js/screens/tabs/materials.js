@@ -62,7 +62,7 @@ export function MaterialsTab({ b, manager }) {
             <div class="mt8"><${Bar} pct=${s.delivered ? (left / s.delivered) * 100 : 0} color=${isLow ? '#FF7A59' : undefined} /></div>
             <div class="between mt8"><span class="meta">привезли ${fmt(s.delivered)} · використали ${fmt(s.used)}${s.note ? ` · ${s.note}` : ''}</span>
               <span class="row" style="gap:6px"><button class="btn btn-ghost sm" aria-label="Використали ще 1" onClick=${() => mutate(() => api.saveRow('stock_items', { id: s.id, used: Math.min(num(s.delivered), num(s.used) + 1) }))}>−1</button>
-              <button class="btn btn-ghost sm" onClick=${() => { const v = prompt(`Скільки використали (${s.unit})?`, ''); if (v) mutate(() => api.saveRow('stock_items', { id: s.id, used: Math.max(0, num(s.used) + num(v)) }), 'Облік оновлено'); }}>Використали…</button></span></div>
+              <button class="btn btn-ghost sm" onClick=${() => { const v = prompt(`Скільки використали (${s.unit})? Лишилось ${fmt(left)}.`, ''); if (!v) return; const nu = num(s.used) + num(v); if (nu > num(s.delivered)) { toast(`Лишилось лише ${fmt(left)} ${s.unit}. Якщо привезли ще, змініть «Привезли».`); return; } mutate(() => api.saveRow('stock_items', { id: s.id, used: Math.max(0, nu) }), 'Облік оновлено'); }}>Використали…</button></span></div>
             ${isLow && html`<p class="meta mt8" style="color:var(--alert-text)">Закінчується. ${manager ? 'Варто докупити.' : 'Попросіть прораба докупити.'}</p>`}
           </div>`; })}
       </div>

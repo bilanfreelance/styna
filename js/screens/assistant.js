@@ -90,7 +90,7 @@ function MainTab({ ov, objs, a, weather, money }) {
         return html`<a class="card" key=${o.id} href=${`#/o/${o.id}`} style="text-decoration:none;color:inherit">
           <div class="between"><span class="row-title ellipsis">${addr(o)}</span><span class="meta" style=${`color:${lvl.color}`}>${lvl.label}</span></div>
           <div class="mt8"><${Bar} pct=${o.progress} /></div>
-          <p class="meta mt8" style="line-height:1.4">${!f ? 'Немає дат старту чи здачі' : !f.enough ? 'Замало даних для прогнозу: потрібен тиждень роботи' : html`Готово ${o.progress}%, за графіком мало б бути ${f.expectedPct}%.<br />${f.delay > 0 ? html`Здача орієнтовно <b>${dateLong(f.finish)}</b>, на ${nWord(f.delay, ['день', 'дні', 'днів'])} пізніше.` : html`Встигаєте до ${dateLong(o.due_date)}${f.delay < -2 ? `, запас ${nWord(-f.delay, ['день', 'дні', 'днів'])}` : ''}.`}`}</p>
+          <p class="meta mt8" style="line-height:1.4">${!f ? 'Немає дат старту чи здачі' : !f.enough ? 'Замало даних для прогнозу: потрібен тиждень роботи' : html`Готово ${f.pct}%, за графіком мало б бути ${f.expectedPct}%.<br />${f.delay > 0 ? html`Здача орієнтовно <b>${dateLong(f.finish)}</b>, на ${nWord(f.delay, ['день', 'дні', 'днів'])} пізніше.` : html`Встигаєте до ${dateLong(o.due_date)}${f.delay < -2 ? `, запас ${nWord(-f.delay, ['день', 'дні', 'днів'])}` : ''}.`}`}</p>
         </a>`; })}
     </div>
   </div><div class="dash-side">

@@ -16,14 +16,15 @@ const WET = /стяжк|штукатур|гідроізол|шпаклюв|фа�
 // Прогноз здачі за темпом: скільки зроблено за час, що минув
 export function forecast(o, today = new Date()) {
   if (o.status !== 'in_progress' || !o.start_date || !o.due_date) return null;
+  const pct = o.progress;
   const elapsed = dayDiff(today, o.start_date);
   const planned = Math.max(1, dayDiff(o.due_date, o.start_date));
-  if (elapsed < 7 || o.progress < 8) return { enough: false, planned, elapsed };
-  const totalNeeded = Math.round((elapsed / o.progress) * 100);
+  if (elapsed < 7 || pct < 8) return { enough: false, planned, elapsed };
+  const totalNeeded = Math.round((elapsed / pct) * 100);
   const finish = addDays(o.start_date, totalNeeded);
   const delay = dayDiff(finish, o.due_date);
   const expectedPct = Math.min(100, Math.round((elapsed / planned) * 100));
-  return { enough: true, finish: isoDay(finish), delay, expectedPct, planned, elapsed };
+  return { enough: true, finish: isoDay(finish), delay, expectedPct, planned, elapsed, pct };
 }
 
 // Повнота даних: чого бракує, щоб застосунок працював на повну

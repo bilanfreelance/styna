@@ -119,7 +119,7 @@ function HandoverSheet({ open, b, onClose }) {
   };
   return html`<${Sheet} open=${open} onClose=${onClose} title="Здати обʼєкт">
     <div class="stack g12">
-      ${missing.length > 0 && html`<div class="note-alert"><b>Бракує фото прихованих робіт</b><p class="txt mt4">${missing.map((x) => `${x.s.name}: ${x.bl.have} з ${x.bl.need}`).join('; ')}. Без них паспорт буде неповним, тому здати обʼєкт поки не можна.</p></div>`}
+      ${missing.length > 0 && html`<div class="note-alert"><b>Бракує фото прихованих робіт</b><p class="txt mt4">${missing.map((x) => `${x.s.name}: ${x.bl.have} з ${x.bl.need}`).join('; ')}. Без них паспорт буде неповним, тому здати обʼєкт поки не можна. Якщо фото зроблено поза застосунком, додайте їх у стрічку з позначкою «Приховані роботи» або змініть кількість потрібних фото в етапі.</p></div>`}
       ${unpaid.length > 0 && html`<div class="card"><b>Не сплачено ${uah(unpaidSum)}</b><p class="txt txt2 mt4">${unpaid.map((p) => p.title).join(', ')}. Здати можна, але нагадайте клієнту про оплату.</p></div>`}
       ${pendingCh.length > 0 && html`<div class="card"><b>Клієнт не відповів на ${nWord(pendingCh.length, ['зміну', 'зміни', 'змін'])}</b><p class="txt txt2 mt4">${pendingCh.map((c) => c.title).join(', ')}.</p></div>`}
       ${openDef.length > 0 && html`<div class="card"><b>Відкрито ${nWord(openDef.length, ['дефект', 'дефекти', 'дефектів'])}</b><p class="txt txt2 mt4">${openDef.map((d) => d.title).join(', ')}. Краще виправити до здачі, інакше клієнт побачить їх у доробках.</p></div>`}

@@ -54,6 +54,8 @@ function StageSheet({ s, b, manager, onClose }) {
   const save = async (patch = {}) => {
     const row = { ...f, ...patch, required_photos: Number(f.required_photos) || 0, progress: Number((patch.progress ?? f.progress)) || 0 };
     if (!row.name.trim()) return;
+    // Етап повернули в роботу: попередній прийом клієнтом уже не діє
+    if (s.status === 'done' && row.status !== 'done' && s.accepted_at) { if (!confirm('Клієнт уже прийняв цей етап. Повернути в роботу? Прийом доведеться підтвердити знову.')) return; Object.assign(row, { accepted_at: null, accepted_by: '', client_note: '' }); }
     await mutate(() => api.saveStage(row), 'Етап збережено');
     onClose();
   };
