@@ -67,7 +67,7 @@ export function MapScreen({ query }) {
         <button class="icon-btn" aria-label="Знайти адресу" onClick=${() => setSearch(true)}><${Icon} name="search" size=${18} stroke=${2} /></button>
       </div>
     </div>
-    <div class="center-row mt12" style="gap:8px;align-items:center"><div class="grow" style="min-width:0"><${Chips} items=${FILTERS.map((f) => ({ ...f, n: objs.filter(f.test).length }))} value=${filter} onChange=${(v) => { setFilter(v); setSel(null); }} /></div>
+    <div class="center-row mt12" style="gap:8px;align-items:center"><div class="grow" style="min-width:0"><${Chips} items=${FILTERS.map((f) => ({ ...f, n: objs.filter(f.test).length })).filter((f) => f.id === 'all' || f.n > 0 || f.id === filter)} value=${filter} onChange=${(v) => { setFilter(v); setSel(null); }} /></div>
       <button class=${`chip${showStores ? ' on' : ''}`} style="flex-shrink:0" aria-pressed=${showStores} onClick=${toggleStores}>${showStores ? (stores.state === 'loading' ? 'Магазини…' : `Магазини ${stores.list.length}`) : 'Магазини'}</button></div>
     ${showStores && stores.state === 'error' && html`<p class="help mt8" style="color:var(--alert-text)">${stores.msg}</p>`}
     ${showStores && stores.state === 'ok' && html`<div class="mt8"><${Chips} items=${STORE_FILTERS.map((f) => ({ ...f, n: stores.list.filter((s) => f.id === 'all' || s.cat === f.id).length }))} value=${storeCat} onChange=${(v) => { setStoreCat(v); setShop(null); }} /></div>`}

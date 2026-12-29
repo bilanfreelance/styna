@@ -112,7 +112,7 @@ export function MapView({ points = [], onSelect, onPick, height = 520, picking =
   return html`<div class="map-wrap" style=${`height:${typeof height === 'number' ? height + 'px' : height}`}>
     <div ref=${box} class="map-canvas" style=${mode === 'schema' ? 'display:none' : ''}></div>
     ${mode === 'schema' && html`<${Schema} points=${points} onSelect=${onSelect} onPick=${onPick} center=${center} route=${route} />`}
-    <span class="map-attr">${mode === 'map' ? html`<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>` : mode === 'schema' ? (webglOK() ? 'схема: мапа не завантажилась' : 'схема: браузер не показує мапу') : 'завантажую мапу…'}</span>
+    <span class="map-attr">${mode === 'map' ? html`<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>` : mode === 'schema' ? html`<span title=${webglOK() ? 'Мапа не завантажилась, показано схему розташування' : 'Цей браузер не показує мапу, показано схему розташування'}>схема</span>` : 'завантажую мапу…'}</span>
   </div>`;
 }
 
