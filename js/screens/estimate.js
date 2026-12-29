@@ -32,7 +32,7 @@ export function EstimateScreen({ id }) {
   const add = (row = { name: '', qty: '', unit: 'м²', price: '' }) => { setLines([...lines, row]); setDirty(true); };
   const del = (i) => { setLines(lines.filter((_, j) => j !== i)); setDirty(true); };
   const move = (i, d) => { const j = i + d; if (j < 0 || j >= lines.length) return; const x = [...lines]; [x[i], x[j]] = [x[j], x[i]]; setLines(x); setDirty(true); };
-  const fromTemplate = () => { const area = num(o.area_m2) || 0; setLines((TEMPLATE[o.kind] || TEMPLATE['Квартира']).map(([name, unit, price]) => ({ name, unit, price, qty: unit === 'м²' && area ? area : 1 }))); setDirty(true); };
+  const fromTemplate = () => { const area = num(o.area_m2) || 0; setLines((TEMPLATE[o.kind] || TEMPLATE['Квартира']).map(([name, unit, price]) => ({ name, unit, price, qty: unit === 'м²' && area ? area : ['компл.', 'посл.'].includes(unit) ? 1 : '' }))); setDirty(true); };
   const clean = () => lines.filter((l) => (l.name || '').trim()).map((l) => ({ name: l.name.trim(), qty: num(l.qty), unit: l.unit || 'шт', price: num(l.price) }));
   const save = async (andBudget = false) => {
     const rows = clean();
@@ -70,6 +70,7 @@ export function EstimateScreen({ id }) {
         </tr>`)}</tbody>
       </table></div>`}
       <button class="btn btn-ghost sm mt12" onClick=${() => add()}><${Icon} name="plus" size=${14} /> Рядок</button>
+      ${(() => { const n = lines.filter((l) => (l.name || '').trim() && !num(l.qty)).length; return n > 0 && html`<p class="help mt8">${n === 1 ? 'В 1 рядку' : `У ${n} рядках`} не вказано кількість, ${n === 1 ? 'він поки не входить' : 'вони поки не входять'} у суму.</p>`; })()}
       <div class="card mt16"><div class="between"><span class="row-title">Разом</span><span class="num">${money(total)} <small>грн</small></span></div>
         ${o.budget_total != null && Math.abs(budgetDiff) > 0 && lines.length > 0 && html`<p class="help mt8">Кошторис обʼєкта зараз ${uah(o.budget_total)}, різниця ${budgetDiff > 0 ? '+' : ''}${uah(budgetDiff)}. Графік оплат і прибутковість рахуються від кошторису обʼєкта.</p>`}
       </div>

@@ -32,8 +32,9 @@ export function ClientPage({ token }) {
   const done = ['handed_over', 'warranty'].includes(o.status);
   const photosOf = (r) => (r?.media_ids || []).map((id) => b.media[id]).filter(Boolean);
   const stagePhotos = (s) => b.entries.filter((e) => e.stage_id === s.id).flatMap((e) => e.media_ids).map((id) => b.media[id]).filter((m) => m && !(m.mime || '').startsWith('audio'));
-  const toAccept = b.stages.filter((s) => s.status === 'done' && !s.accepted_at);
   const openDefects = (b.defects || []).filter((d) => d.status === 'open');
+  const remarkOn = (s) => openDefects.some((d) => d.stage_id === s.id);
+  const toAccept = b.stages.filter((s) => s.status === 'done' && !s.accepted_at);
   const est = b.estimate || [];
 
   const decide = async (c, d, comment = '') => {
@@ -69,12 +70,12 @@ export function ClientPage({ token }) {
     </div>`}
 
     ${toAccept.length > 0 && html`<div class="card mt8 stack g12">
-      <span class="strong" style="font-size:12px;color:var(--l-alert)">Прийміть ${toAccept.length > 1 ? 'етапи' : 'етап'}</span>
+      <span class="strong" style="font-size:12px;color:var(--l-alert)">${toAccept.every(remarkOn) ? 'Виправляємо зауваження' : `Прийміть ${toAccept.filter((x) => !remarkOn(x)).length > 1 ? 'етапи' : 'етап'}`}</span>
       ${toAccept.map((s, i) => html`<div key=${s.id} style=${i ? 'padding-top:12px;border-top:1px solid #ECEBE7' : ''}>
         <p class="row-title">${s.name}</p>
-        <p class="meta mt4">Завершено ${dateLong(s.ends_on)}${(s.checklist || []).length ? ` · перевірено ${s.checklist.filter((c) => c.done).length} з ${s.checklist.length} пунктів` : ''}${stagePhotos(s).length ? ` · ${nWord(stagePhotos(s).length, ['фото', 'фото', 'фото'])}` : ''}</p>
+        <p class="meta mt4">${s.ends_on && s.ends_on > isoDay() ? 'Завершено раніше плану' : `Завершено ${dateLong(s.ends_on)}`}${(s.checklist || []).length ? ` · перевірено ${s.checklist.filter((c) => c.done).length} з ${s.checklist.length} пунктів` : ''}${stagePhotos(s).length ? ` · ${nWord(stagePhotos(s).length, ['фото', 'фото', 'фото'])}` : ''}</p>
         ${stagePhotos(s).length > 0 && html`<div class="grid4 mt8" style="gap:6px">${stagePhotos(s).slice(0, 4).map((m, i) => html`<${Media} m=${m} alt=${`Фото етапу ${i + 1}`} style="height:64px;border-radius:12px" onClick=${() => setView({ items: stagePhotos(s), i })} />`)}</div>`}
-        <div class="row-btns mt12"><button class="btn btn-black sm grow" style="height:44px;font-size:13px" onClick=${() => setAccept(s)}>Приймаю етап</button><button class="btn btn-ghost sm" style="height:44px;font-size:13px" onClick=${() => setDefect(s)}>Є зауваження</button></div>
+        ${remarkOn(s) ? html`<p class="meta mt8" style="color:#3A3A3A">${openDefects.some((d) => d.stage_id === s.id && d.source === 'client') ? 'Ваше зауваження передано бригаді.' : 'Бригада ще виправляє недолік на цьому етапі.'} Етап можна буде прийняти після виправлення.</p>` : html`<div class="row-btns mt12"><button class="btn btn-black sm grow" style="height:44px;font-size:13px" onClick=${() => setAccept(s)}>Приймаю етап</button><button class="btn btn-ghost sm" style="height:44px;font-size:13px" onClick=${() => setDefect(s)}>Є зауваження</button></div>`}
       </div>`)}
     </div>`}
 

@@ -345,6 +345,7 @@ export const demo = {
     const o = db.objects.find((x) => x.client_token === token);
     const s = db.stages.find((x) => x.id === stageId && x.object_id === o?.id);
     if (!s || s.status !== 'done' || s.accepted_at) throw new Error('Цей етап ще не закрито або вже прийнято');
+    if (db.defects.some((d) => d.stage_id === s.id && d.status === 'open')) throw new Error('На етапі є невиправлене зауваження. Приймете після виправлення.');
     const cl = db.clients.find((x) => x.id === o.client_id);
     Object.assign(s, { accepted_at: now(), accepted_by: cl?.full_name || 'Клієнт', client_note: (note || '').slice(0, 1000) }); save();
   },
@@ -362,6 +363,7 @@ export const demo = {
     const o = db.objects.find((x) => x.client_token === token);
     if (!o) throw new Error('Посилання недійсне');
     if (!['handed_over', 'warranty'].includes(o.status)) throw new Error('Відгук можна залишити після здачі робіт');
+    rating = Number(rating); if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error('Оцінка від 1 до 5');
     const cl = db.clients.find((x) => x.id === o.client_id);
     o.review = { rating, text: (text || '').slice(0, 2000), public_ok: !!publicOk, name: (cl?.full_name || 'Клієнт').split(' ')[0], at: now() }; save();
   },

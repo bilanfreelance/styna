@@ -68,14 +68,15 @@ export function analyze(ov, objs, { money = true, today = new Date() } = {}) {
     for (const r of (ov.material_requests || []).filter((x) => x.object_id === o.id && x.status === 'new')) push(o, r.needed_by && r.needed_by <= tomorrow ? 'high' : 'mid', 'matreq', `${r.author_name.split(' ')[0]} чекає матеріали${r.needed_by ? ` до ${dateLong(r.needed_by)}` : ''}: ${r.items.map((i) => i.name).slice(0, 2).join(', ')}${r.items.length > 2 ? ' та ін.' : ''}`, { label: 'Матеріали', to: `/o/${o.id}?t=materials` });
 
     if (o.status === 'in_progress') {
-      const quiet = last ? dayDiff(today, last) : null;
-      if (quiet === null || quiet >= 4) push(o, quiet === null || quiet >= 7 ? 'high' : 'mid', 'quiet', quiet === null ? 'За 45 днів з обʼєкта немає жодного фото чи запису' : `Тиша ${nWord(quiet, ['день', 'дні', 'днів'])}: з обʼєкта немає фото й записів`, { label: 'Відкрити', to: `/o/${o.id}` });
+      const sinceStart = o.start_date && o.start_date <= t ? dayDiff(today, o.start_date) : 0;
+      const quiet = last ? dayDiff(today, last) : sinceStart;
+      if (quiet >= 4) push(o, quiet >= 7 ? 'high' : 'mid', 'quiet', last ? `Тиша ${nWord(quiet, ['день', 'дні', 'днів'])}: з обʼєкта немає фото й записів` : sinceStart > 45 ? 'Понад 45 днів з обʼєкта немає фото й записів' : `Роботи йдуть ${nWord(quiet, ['день', 'дні', 'днів'])}, а з обʼєкта ще немає жодного фото чи запису`, { label: 'Відкрити', to: `/o/${o.id}` });
       for (const s of o.stages) {
         if (s.status !== 'done' && s.ends_on && s.ends_on < t) push(o, dayDiff(today, s.ends_on) > 5 ? 'high' : 'mid', 'stage-late', `«${s.name}» мав закінчитись ${dateLong(s.ends_on)}, зараз ${s.status === 'doing' ? `${s.progress || 0}%` : 'не почато'}`, { label: 'Етапи', to: `/o/${o.id}?t=stages` });
         const bl = stageBlocked(s, (ov.hiddenEntries || []).filter((e) => e.object_id === o.id));
         if (bl && s.status === 'doing' && (s.progress || 0) >= 50) push(o, 'mid', 'photos', `«${s.name}»: є ${bl.have} з ${bl.need} фото прихованих робіт, а етап уже на ${s.progress}%`, { label: 'Етапи', to: `/o/${o.id}?t=stages` });
       }
-      const notAccepted = o.stages.filter((s) => s.status === 'done' && !s.accepted_at && s.ends_on && dayDiff(today, s.ends_on) >= 3);
+      const notAccepted = o.stages.filter((s) => s.status === 'done' && !s.accepted_at && s.ends_on && dayDiff(today, s.ends_on) >= 3 && !defects.some((d) => d.stage_id === s.id));
       if (notAccepted.length && o.client) push(o, 'low', 'accept', notAccepted.length === 1 ? `Клієнт ще не прийняв етап «${notAccepted[0].name}»` : `Клієнт ще не прийняв ${nWord(notAccepted.length, ['етап', 'етапи', 'етапів'])}: ${notAccepted.slice(-2).map((s) => `«${s.name}»`).join(', ')}${notAccepted.length > 2 ? ' та інші' : ''}`, { label: 'Нагадати', kind: 'remind-accept', ref: notAccepted[notAccepted.length - 1], count: notAccepted.length });
       if (fc?.enough && fc.delay > 3) push(o, fc.delay > 10 ? 'high' : 'mid', 'forecast', `За нинішнім темпом здача ${dateLong(fc.finish)}, на ${nWord(fc.delay, ['день', 'дні', 'днів'])} пізніше плану`, { label: 'Етапи', to: `/o/${o.id}?t=stages` });
       const rep = (ov.reportsRecent || []).filter((r) => r.object_id === o.id && r.status === 'sent').map((r) => r.date).sort().pop();
