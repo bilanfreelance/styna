@@ -1,6 +1,5 @@
 -- Файл можна покласти лише в папку своєї компанії: <company_id>/<object_id>/...
-drop policy if exists media_files_insert on storage.objects;
-create policy media_files_insert on storage.objects for insert to authenticated
+alter policy media_files_insert on storage.objects
   with check (
     bucket_id = 'media'
     and public.can_see_object(((storage.foldername(name))[2])::uuid)
