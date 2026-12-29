@@ -34,7 +34,7 @@ export function Login() {
         <h1 style="margin-top:20px;font-size:64px;font-weight:800;letter-spacing:-.06em;line-height:.95">Ремонт<br /><span style="color:var(--yellow)">онлайн</span></h1>
       </div>
       <div class="glass" style="position:absolute;left:12px;right:12px;bottom:12px;padding:4px 16px">
-        ${['Бригада скидає фото й голосові в Telegram', 'Звіт дня складається сам, клієнт бачить хід робіт', 'Після здачі — паспорт ремонту з гарантією'].map((t, i) => html`
+        ${['Бригада додає фото з обʼєкта, клієнт бачить хід робіт онлайн', 'Помічник підказує, де горять строки, оплати й дефекти', 'Після здачі паспорт ремонту з гарантією'].map((t, i) => html`
           <div class="center-row" style=${`height:48px;${i < 2 ? 'border-bottom:1px solid rgba(255,255,255,.12)' : ''}`}><span style="font-size:13px;font-weight:700;color:var(--yellow);width:20px">0${i + 1}</span><span class="txt">${t}</span></div>`)}
       </div>
     </div>
