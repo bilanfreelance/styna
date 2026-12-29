@@ -8,7 +8,7 @@ export const CONFIG = {
   TELEGRAM_BOT: '',
   // Увімкніть, коли в Supabase налаштовано вхід через Google (README → «Вхід через Google»).
   // Поки false, застосунок відкривається одразу в кабінеті власника з даними в цьому браузері.
-  GOOGLE_ENABLED: false,
+  GOOGLE_ENABLED: true,
 };
 const configured = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
 // Демо-режим: якщо Supabase не налаштовано або людина натиснула «Переглянути демо»

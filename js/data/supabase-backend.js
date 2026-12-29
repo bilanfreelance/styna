@@ -54,6 +54,14 @@ async function fn(name, body) {
 
 const blobToBase64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 
+const APP_AUTH_URL = 'com.bilanfreelance.styna://auth';
+// Плагіни Capacitor є лише всередині застосунку Android
+function nativeApp() {
+  const C = window.Capacitor;
+  if (!C?.isNativePlatform?.() || !C.Plugins?.Browser) return null;
+  return C.Plugins;
+}
+
 function startOfToday() { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); }
 
 export const supa = {
@@ -62,6 +70,22 @@ export const supa = {
   async init() {
     if (!window.supabase) await loadScript(new URL('../../vendor/supabase.js', import.meta.url).href);
     sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
+    const nat = nativeApp();
+    if (nat?.App) {
+      nat.App.addListener('appUrlOpen', async ({ url }) => {
+        if (!url || !url.startsWith(APP_AUTH_URL)) return;
+        try { await nat.Browser.close(); } catch {}
+        const q = new URL(url.replace(APP_AUTH_URL, 'https://x/auth'));
+        const code = q.searchParams.get('code');
+        const err = q.searchParams.get('error_description');
+        if (err) { alert(`Вхід не вдався: ${err}`); return; }
+        if (!code) return;
+        const { error } = await sb.auth.exchangeCodeForSession(code);
+        if (error) { alert(`Вхід не вдався: ${humanError(error)}`); return; }
+        location.hash = '#/';
+        location.reload();
+      });
+    }
   },
   onAuthChange(cb) { sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') cb(); }); },
 
@@ -83,6 +107,14 @@ export const supa = {
     return ctx;
   },
   async signInGoogle() {
+    // У застосунку Android Google не пускає у вбудоване вікно, тому вхід відкривається в браузері телефону,
+    // а назад повертаємось за посиланням com.bilanfreelance.styna://auth
+    const nat = nativeApp();
+    if (nat) {
+      const data = ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: APP_AUTH_URL, skipBrowserRedirect: true } }));
+      await nat.Browser.open({ url: data.url });
+      return;
+    }
     const redirectTo = location.origin + location.pathname;
     ok(await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } }));
   },
@@ -169,7 +201,10 @@ export const supa = {
     let objectId = id;
     if (id) { if (Object.keys(rest).length) ok(await sb.from('objects').update(rest).eq('id', id)); }
     else {
-      const o = ok(await sb.from('objects').insert({ status: 'lead', city: ctx.company.city, ...rest, company_id: ctx.company.id }).select('*').single());
+      // Без .select(): правило читання перевіряє обʼєкт через can_see_object, а новий рядок у тому ж запиті ще не видно
+      const newId = uuid();
+      ok(await sb.from('objects').insert({ status: 'lead', city: ctx.company.city, ...rest, id: newId, company_id: ctx.company.id }));
+      const o = ok(await sb.from('objects').select('*').eq('id', newId).single());
       objectId = o.id;
       const st = buildStages(o.start_date, o.due_date, o.kind);
       ok(await sb.from('stages').insert(st.map((s) => ({ ...s, object_id: o.id }))));

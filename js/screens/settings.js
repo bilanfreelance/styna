@@ -9,7 +9,7 @@ import { copy } from '../lib/share.js';
 import { navigate } from '../lib/router.js';
 import { ROLES } from '../data/domain.js';
 
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '2.1.0';
 
 export function Settings() {
   const s = useSession();
